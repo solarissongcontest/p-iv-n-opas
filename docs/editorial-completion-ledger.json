@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-11-30",
+  "scope": "LOS! and English Master editorial completion",
+  "baselineCommit": "fc81477ecb9e62f5b7e80e08fba2bd46859000eb",
+  "status": "blocked-source-archive-unavailable",
+  "note": "Interim engineering ledger. The editorial delivery's own ledger was not accessible and has not been replaced, merged, or certified.",
+  "batch01": {
+    "archive": "LOS_English_Master_Editorial_Batch_01.zip",
+    "archiveInspected": false,
+    "editorialValidationIndependentlyVerified": false,
+    "integrated": false,
+    "los": {
+      "book": 2,
+      "module": "SAB32",
+      "chapter": "01",
+      "lessonIds": [
+        "LOS2-L002",
+        "LOS2-L003",
+        "LOS2-L004",
+        "LOS2-L005",
+        "LOS2-L006"
+      ],
+      "chaptersIntegrated": 0,
+      "lessonsIntegrated": 0,
+      "audioStatus": "unrecorded per delivery request; source not inspected"
+    },
+    "englishMaster": {
+      "selfChecksRequested": 80,
+      "selfCheckChaptersRequested": 10,
+      "theorySectionsRequested": 6,
+      "lessonRecapsRequested": 14,
+      "chapterLessonLinksRequested": 16,
+      "writingSimulationRequested": 1,
+      "modelLetterRequested": 1,
+      "rubricRequested": 1,
+      "integratedCounts": {
+        "selfChecks": 0,
+        "theorySections": 0,
+        "lessonRecaps": 0,
+        "chapterLessonLinks": 0,
+        "writingSimulations": 0,
+        "modelLetters": 0,
+        "rubrics": 0
+      },
+      "provenanceLabel": "Original practice material based on autumn 2026 examination specifications; not an authentic YTL examination or a confirmed spring 2028 specification."
+    }
+  },
+  "engineering": {
+    "state": "partial-draft-not-release-ready",
+    "implemented": [
+      "Reusable catalog-scoped chapter hash resolution for books 1–8",
+      "Composite chapter/exercise identity utilities (not yet used by workbook persistence)",
+      "Legacy LOS1 lesson ID normalization and cross-book registry guard",
+      "Book workspace isolation on book change",
+      "Cross-book dictionary links preserve destination chapter",
+      "Explicit unavailable content instead of rendering LOS1 chapters or notes for other books",
+      "Unregistered qualified lesson routes use their own book namespace for draft reads"
+    ],
+    "untouched": [
+      "LOS1 stored keys and payloads",
+      "Supabase schema and records",
+      "English Master Alpha 0.8 assets and existing supplemental practice",
+      "Existing LOS1 manuscripts and answer IDs"
+    ],
+    "open": [
+      "Register actual later-book manuscripts in a book-aware content registry",
+      "Generalize teacher content and session/history validators, book-scoped cloud/backup contracts, external evidence, skill/resume/progress indexes, answer storage and exercise/assessment renderers; keep legacy LOS1 keys and verify migration/round trips",
+      "Replace temporary unavailable-content gate with shared canonical book renderer",
+      "Validate all cross-book links, content IDs, referential integrity, media permissions and data isolation",
+      "Record unrecorded listening as incomplete until permitted German playback is verified"
+    ]
+  },
+  "englishBaseline": {
+    "manifest": "public/english-master/content.manifest.json",
+    "version": "0.8",
+    "sha256": "93c12350f3af23660ac7464cf4a2490987e02e26867aa300610c2583ad2ce8f6",
+    "chapters": 122,
+    "lessons": 192,
+    "mediaEntries": 20,
+    "existingSupplementarySelfChecks": 94,
+    "existingSupplementaryChapters": [
+      "G01",
+      "G02",
+      "G03",
+      "G04",
+      "G05",
+      "G06",
+      "G07",
+      "G08",
+      "G09",
+      "G10"
+    ],
+    "source": "docs/english-master-alpha08-editorial-status.md (reported baseline, not re-audited here)",
+    "pipelineDecision": "Preserve original 0.8 package and original supplements until verified. Apply editorial revisions offline by stable target IDs against a pinned canonical base; detect conflicts, reconcile existing supplements without duplication, validate referential integrity, deterministically compile a single versioned runtime pack, regenerate manifest/hashes, and retain archival base for rollback. Exact importer schema must be based on the received ZIP; no runtime overlay added in this branch."
+  },
+  "verification": {
+    "focusedUnitTests": {
+      "status": "passed",
+      "passed": 4,
+      "failed": 0,
+      "command": "node --experimental-strip-types --test tests/los-book-identity.test.ts",
+      "moduleBlob": "0147c603e798554e441dd021430e5e43f261da1f",
+      "testBlob": "a03dc3f8508610ca63ca3138eb844612f2d03c7a",
+      "note": "Locally executed byte-identical copies confirmed against repository blob hashes; synthetic eight-book catalog fixtures only."
+    },
+    "fullContentValidation": "not run: ZIP unavailable",
+    "fullUnitAndRegression": "not run locally: checkout unavailable",
+    "typecheck": "not run locally",
+    "lint": "not run locally",
+    "productionBuild": "not run locally",
+    "browserTests": "not run locally",
+    "actualIntegratedContentTests": "not possible before actual content import"
+  },
+  "nextBatches": [
+    "Obtain and verify exact Batch 01 archive, merge its completion ledger with this interim engineering ledger, then complete architecture and import original supplied content",
+    "LOS2: remaining nine chapters, introductory lesson, reviews, assessments, midterm/final and summary; use canonical manuscript",
+    "LOS3–8: book-by-book full editorial revisions, guided teaching, vocabulary/morphology/IPA, original and licensed material provenance, assessment and media QA",
+    "LOS1: independently verify existing preservation, completed requirements and remaining content/media QA without rewriting the book",
+    "English Master: finish remaining thin theory sections, review 140 core lessons, add substantive original reading/listening, Writing Academy and complete exam simulations; maintain provenance and versioned examination rules",
+    "Run full app release gates and verify student data on real devices; never mark structural completeness as educational publication readiness"
+  ]
+}
