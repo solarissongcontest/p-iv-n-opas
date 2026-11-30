@@ -1,4 +1,5 @@
 import type { TeacherLesson } from "./engine.ts";
+import { parseLosLessonIdentity } from "../bookIdentity.ts";
 import {canonicalizeLosTeacherLesson} from "./canonicalTeacherLessons.ts";
 import {canonicalizeReviewI} from "./canonicalReviewI.ts";
 import {canonicalizeReviewII} from "./canonicalReviewII.ts";
@@ -19,7 +20,13 @@ const c06Lessons: readonly TeacherLesson[] = [
  * references to former textbook editions. All UI uses getLosTeacherLesson.
  */
 export function getOriginalLosTeacherLesson(id: string): TeacherLesson | undefined {
-  return c06Lessons.find(lesson => lesson.id === id) ?? getEarlierLesson(id);
+  const identity = parseLosLessonIdentity(id);
+  // Only LOS! 1 manuscripts are registered at this point. Never feed a later
+  // book's lesson number into the historical LOS! 1 lookup.
+  if (!identity || identity.bookId !== 1) return undefined;
+  const original = c06Lessons.find(lesson => lesson.id === identity.storageId) ??
+    getEarlierLesson(identity.storageId);
+  return original?.bookId === identity.bookId ? original : undefined;
 }
 /** Runtime always binds the original authored teaching to the current textbook. */
 export function getLosTeacherLesson(id: string): TeacherLesson | undefined {
