@@ -34,7 +34,7 @@ const TEXT_DICTIONARY:WordEntry[]=Object.entries(LOS1_AB_EXTRA_GLOSSES)
  });
 function compare(a: string, b: string) { return a.localeCompare(b, "de"); }
 
-export function LosDictionary({ book, move, openBook }: { book: LosBookDefinition; move: LosNavigate; openBook: (id: number) => void }) {
+export function LosDictionary({ book, move, openBook }: { book: LosBookDefinition; move: LosNavigate; openBook: (id: number, chapter?: string, section?: LosDestination) => void }) {
   const [search, setSearch] = useState("");
   const [hidden, setHidden] = useState(false);
   const [scope, setScope] = useState<"book" | "series">("book");
@@ -63,7 +63,7 @@ export function LosDictionary({ book, move, openBook }: { book: LosBookDefinitio
         {entries.map((item,i)=><div role="row" className="los-index-entry" key={`${item.book}-${item.chapter}-${i}-${item.word}`}>
           <strong role="cell" lang="de">{item.word}</strong>
           <span role="cell">{hidden ? <span className="los-muted-hidden">Piilotettu</span> : item.meaning}</span>
-          <button type="button" role="cell" title={`Avaa ${item.title}`} onClick={()=>item.book === book.id ? move(item.chapter, "vocabulary") : openBook(item.book)}>
+          <button type="button" role="cell" title={`Avaa ${item.title}`} onClick={()=>item.book === book.id ? move(item.chapter, "vocabulary") : openBook(item.book, item.chapter, "vocabulary")}>
             <span>{item.source==="text"?"Tekstisanasto · C"+item.chapter:item.code+" · "+Number(item.chapter)}</span><ChevronRight size={15}/>
           </button>
         </div>)}
