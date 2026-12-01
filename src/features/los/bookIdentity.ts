@@ -75,3 +75,10 @@ export function parseLosLessonIdentity(id: string): LosLessonIdentity | null {
   const canonicalId = "LOS" + bookId + "-L" + match[2];
   return { bookId, number, canonicalId, storageId: bookId === 1 ? "L" + match[2] : canonicalId };
 }
+
+/** Accept only the actual persisted ID, never a second alias for LOS! 1. */
+export function isStoredLosLessonId(id: string, bookId?: number): boolean {
+  const identity = parseLosLessonIdentity(id);
+  return identity !== null && identity.storageId === id &&
+    (bookId === undefined || identity.bookId === bookId);
+}
