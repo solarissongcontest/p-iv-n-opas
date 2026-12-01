@@ -10,12 +10,12 @@ export function setLosSyncPassphrase(value:string|null){passphrase=value;}
 export class LosCloudError extends Error {
   constructor(message:string,public readonly status:number,public readonly record:LosCloudRecord|null=null){super(message);}
 }
-function parseRecord(raw:unknown):LosCloudRecord|null {
+function parseRecord(raw:unknown,bookId:number):LosCloudRecord|null {
   if(raw===null)return null;
   if(!raw||typeof raw!=="object")throw new LosCloudError("Pilvitiedon rakenne ei kelpaa. Sitä ei tuotu laitteelle.",502);
   const rec=raw as Partial<LosCloudRecord>;
   if(!Number.isSafeInteger(rec.revision)||!rec.revision||rec.revision<1||
-    !validateLosCloudDraft(rec.payload)||typeof rec.updated_at!=="string") {
+    !validateLosCloudDraft(rec.payload,bookId)||typeof rec.updated_at!=="string") {
     throw new LosCloudError("Pilvitiedon rakenne ei kelpaa. Sitä ei tuotu laitteelle.",502);
   }
   return {revision:rec.revision,payload:rec.payload,updated_at:rec.updated_at};
@@ -37,7 +37,7 @@ async function requestCloud(method:"GET"|"PUT",book:number,chapter:string,body?:
   catch{throw new LosCloudError("Verkkoyhteys ei toimi. Paikallinen teksti säilyy.",0);}
   const data=await response.json().catch(()=>({})) as {record?:unknown;error?:string};
   let record:LosCloudRecord|null=null;
-  if(data.record!==undefined)record=parseRecord(data.record);
+  if(data.record!==undefined)record=parseRecord(data.record,book);
   if(!response.ok)throw new LosCloudError(
     typeof data.error==="string"?data.error:"Pilvitallennus epäonnistui.",
     response.status,record
@@ -48,6 +48,7 @@ export function fetchLosCloud(book:number,chapter:string,providedPassphrase?:str
   return requestCloud("GET",book,chapter,undefined,providedPassphrase);
 }
 export function uploadLosCloud(book:number,chapter:string,payload:LosChapterDraft,expected_revision:number){
+  if(!validateLosCloudDraft(payload,book))return Promise.reject(new LosCloudError("Paikallinen tallennus ei vastaa kirjaa tai tallennusrajoja.",400));
   return requestCloud("PUT",book,chapter,{payload,expected_revision});
 }
 export type LosCloudMetadata={revision:number;fingerprint:string};
