@@ -1,4 +1,5 @@
 import type { TeacherLesson, TeacherQuestion, TeacherScene } from "./engine.ts";
+import { isStoredLosLessonId } from "../bookIdentity.ts";
 
 /** A content mistake must be caught before a scripted lesson is shipped. */
 export type TeacherContentIssue = { location: string; problem: string };
@@ -81,7 +82,7 @@ function checkScene(scene: TeacherScene, location: string, issues: TeacherConten
 export function validateTeacherLesson(lesson: TeacherLesson): TeacherContentIssue[] {
   const issues: TeacherContentIssue[] = [];
   const allIds = lesson.scenes.map(scene => scene.id);
-  if (!/^L\d{3}$/.test(lesson.id) || !Number.isInteger(lesson.bookId) ||
+  if (!isStoredLosLessonId(lesson.id,lesson.bookId) || !Number.isInteger(lesson.bookId) ||
       lesson.bookId < 1 || lesson.bookId > 8 ||
       !/^\d{2}$/.test(lesson.chapterId) || !meaningful(lesson.version) ||
       !meaningful(lesson.title) || !meaningful(lesson.objective) ||
@@ -119,6 +120,7 @@ export function validateTeacherLesson(lesson: TeacherLesson): TeacherContentIssu
     issues.push({location:"mediaGate",problem:"Median hyväksyntäportilta puuttuu lähde, tila tai perustelu."});
   }
   if (lesson.externalCheck && (
+      lesson.bookId !== 1 ||
       (lesson.externalCheck === "review-ii" && (lesson.chapterId !== "92" || !["L056","L057","L058"].includes(lesson.id))) ||
       (["final","summary"].includes(lesson.externalCheck) && lesson.chapterId !== "93") ||
       !["review-ii","final","summary"].includes(lesson.externalCheck))) {
@@ -135,7 +137,7 @@ export function validateTeacherLesson(lesson: TeacherLesson): TeacherContentIssu
   )) {
     issues.push({ location: "chapterAssessment", problem: "Kappaletestin tai itsearvioinnin vaatimus on virheellinen." });
   }
-  if (lesson.examAssessment && (lesson.examAssessment.id !== "EX-MID" ||
+  if (lesson.examAssessment && (lesson.bookId !== 1 || lesson.examAssessment.id !== "EX-MID" ||
       lesson.id !== "L030" || lesson.chapterId !== "91" || lesson.chapterAssessment)) {
     issues.push({ location: "examAssessment", problem: "EX-MID on sallittu vain L030:n oikeassa koeluonnoksessa." });
   }
