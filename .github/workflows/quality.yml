@@ -45,6 +45,9 @@ jobs:
       - name: Coach policy and API tests
         run: bun run test # deterministic equivalent of npm test
 
+      - name: English Master editorial compiler and original asset verification
+        run: python3 scripts/test_english_master_editorial.py
+
       - name: Typecheck
         run: bun run typecheck # deterministic equivalent of npm run typecheck
 
