@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getDeviceOwnerId } from "../../lib/deviceSession.ts";
 import { parseLosLessonProgressMap } from "./lessonEngine.ts";
 import {parseTeacherSessions,parseTeacherSessionHistory,restartUpdatedTeacherSession,type TeacherSession,type TeacherSessionHistory,type TeacherLesson} from "./teacher/engine.ts";
-import {validateLosCloudDraft} from "./cloudContract.ts";
+import {losDraftBelongsToBook,validateLosCloudDraft} from "./cloudContract.ts";
 import type { LosLessonProgress } from "./lessonEngine.ts";
 import { parseLosRecallCardMap } from "./recallEngine.ts";
 import {parseLosSavedWords} from "./los1SavedVocabulary.ts";
@@ -79,7 +79,14 @@ export function prepareLosTeacherVersionRestart(draft:LosChapterDraft,lesson:Tea
     teacherSessions:{...draft.teacherSessions,[lesson.id]:migrated.current},
     teacherSessionHistory:migrated.history,
   };
-  return validateLosCloudDraft(proposed)?proposed:null;
+  return validateLosCloudDraft(proposed,lesson.bookId)?proposed:null;
+}
+
+/** Never replace a draft containing evidence explicitly attributed to another book. */
+function readScopedLosDraft(raw:string|null,bookId:number):LosChapterDraft {
+  const draft=parseLosDraft(raw);
+  if(!losDraftBelongsToBook(draft,bookId))throw new Error("LOS!-tallennuksen kirjatunniste ei täsmää.");
+  return draft;
 }
 
 export function useLosChapterDraft(bookId:number,chapterId:string) {
@@ -87,19 +94,19 @@ export function useLosChapterDraft(bookId:number,chapterId:string) {
   const key=ownerId?losDraftKey(bookId,chapterId,ownerId):null;
   const [draft,setDraft]=useState<LosChapterDraft>(()=> {
     if(!key || typeof localStorage==="undefined")return emptyLosDraft();
-    try{return parseLosDraft(localStorage.getItem(key));}catch{return emptyLosDraft();}
+    try{return readScopedLosDraft(localStorage.getItem(key),bookId);}catch{return emptyLosDraft();}
   });
   const [saved,setSaved]=useState(true);
   useEffect(()=>{
     if(!key)return;
-    try {setDraft(parseLosDraft(localStorage.getItem(key)));setSaved(true);}
+    try {setDraft(readScopedLosDraft(localStorage.getItem(key),bookId));setSaved(true);}
     catch {setDraft(emptyLosDraft());setSaved(false);}
     const onStorage=(event:StorageEvent)=>{
-      if(event.key===key){setDraft(parseLosDraft(event.newValue));setSaved(true);}
+      if(event.key===key){try{setDraft(readScopedLosDraft(event.newValue,bookId));setSaved(true);}catch{setSaved(false);}}
     };
     const onLocal=(event:Event)=>{
       const detail=(event as CustomEvent<{key:string;draft:LosChapterDraft}>).detail;
-      if(detail?.key===key){setDraft(detail.draft);setSaved(true);}
+      if(detail?.key===key){if(!losDraftBelongsToBook(detail.draft,bookId)){setSaved(false);return;}setDraft(detail.draft);setSaved(true);}
     };
     window.addEventListener("storage",onStorage);
     window.addEventListener("los:draft-change",onLocal);
@@ -107,14 +114,15 @@ export function useLosChapterDraft(bookId:number,chapterId:string) {
       window.removeEventListener("storage",onStorage);
       window.removeEventListener("los:draft-change",onLocal);
     };
-  },[key]);
+  },[key,bookId]);
   const update=useCallback((modify:(current:LosChapterDraft)=>LosChapterDraft)=>{
     let current=emptyLosDraft();
     if(key){
-      try {current=parseLosDraft(localStorage.getItem(key));}
-      catch {current=draft;}
+      try {current=readScopedLosDraft(localStorage.getItem(key),bookId);}
+      catch {setSaved(false);return;}
     }else{current=draft;}
     const next:LosChapterDraft={...modify(current),version:1,updatedAt:new Date().toISOString()};
+    if(!losDraftBelongsToBook(next,bookId)){setSaved(false);return;}
     if(key) {
       try{
         localStorage.setItem(key,JSON.stringify(next));
@@ -123,6 +131,6 @@ export function useLosChapterDraft(bookId:number,chapterId:string) {
       }catch{setSaved(false);}
     }else{setSaved(false);}
     setDraft(next);
-  },[key,draft]);
+  },[key,draft,bookId]);
   return {draft,update,saved};
 }
