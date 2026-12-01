@@ -485,7 +485,7 @@ export function finishTeacherSession(session: TeacherSession, lesson: TeacherLes
     { ...session, updatedAt: now, completedAt: now };
 }
 export function independentTeacherEvidence(session: TeacherSession, lesson: TeacherLesson): number {
-  if(teacherSessionNeedsReview(session,lesson))return 0;
+  if(session.lessonId!==lesson.id || teacherSessionNeedsReview(session,lesson))return 0;
   const eligible = new Set(lesson.scenes.filter(scene =>
     scene.question && ["independent", "application", "exit"].includes(scene.question.evidenceRole ?? ""))
     .map(scene => scene.id));
