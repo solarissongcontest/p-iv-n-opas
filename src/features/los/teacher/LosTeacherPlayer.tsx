@@ -13,6 +13,7 @@ import {
   teacherBuiltNumberCount, recoverTeacherSession, teacherSessionNeedsReview, type TeacherScene, type TeacherSession,
 } from "./engine.ts";
 import { getLosTeacherLesson } from "./lessonRegistry.ts";
+import { parseLosLessonIdentity } from "../bookIdentity.ts";
 import { LosTeacherNumberBuilder } from "./LosTeacherNumberBuilder.tsx";
 import { LosTeacherGreetingMedia } from "./LosTeacherGreetingMedia.tsx";
 import { composeLosC10Dialogues, storeLosC10Dialogues } from "./c10ApplicationBridge.ts";
@@ -59,23 +60,26 @@ function TeacherSource({ scene }: { scene: TeacherScene }) {
 // Force a fresh chapter-scoped draft on lesson or chapter changes. This keeps
 // C01/C02/C03 data isolated even during same-route navigation without a reload.
 export function LosTeacherPlayer({ lessonId }: { lessonId: string }) {
-  const lesson = getLosTeacherLesson(lessonId);
-  return <LosTeacherScreen key={`${lesson?.bookId ?? 1}:${lesson?.chapterId ?? "01"}:${lessonId}`} lessonId={lessonId}/>;
+  const identity = parseLosLessonIdentity(lessonId);
+  const storageId = identity?.storageId ?? lessonId;
+  const lesson = getLosTeacherLesson(storageId);
+  return <LosTeacherScreen key={`${identity?.bookId ?? 1}:${lesson?.chapterId ?? "01"}:${storageId}`} lessonId={storageId}/>;
 }
 function LosTeacherScreen({ lessonId }: { lessonId: string }) {
   const lesson = getLosTeacherLesson(lessonId);
-  const { draft, update, saved } = useLosChapterDraft(lesson?.bookId ?? 1, lesson?.chapterId ?? "01");
+  const bookId = lesson?.bookId ?? parseLosLessonIdentity(lessonId)?.bookId ?? 1;
+  const { draft, update, saved } = useLosChapterDraft(bookId, lesson?.chapterId ?? "01");
   // Existing draft hooks, read-only for skill evidence; no copy of answers or exam history.
-  const evidence01=useLosChapterDraft(1,"01").draft;
-  const evidence02=useLosChapterDraft(1,"02").draft;
-  const evidence03=useLosChapterDraft(1,"03").draft;
-  const evidence04=useLosChapterDraft(1,"04").draft;
-  const evidence05=useLosChapterDraft(1,"05").draft;
-  const evidence06=useLosChapterDraft(1,"06").draft;
-  const evidence07=useLosChapterDraft(1,"07").draft;
-  const evidence08=useLosChapterDraft(1,"08").draft;
-  const evidence09=useLosChapterDraft(1,"09").draft;
-  const evidence10=useLosChapterDraft(1,"10").draft;
+  const evidence01=useLosChapterDraft(bookId,"01").draft;
+  const evidence02=useLosChapterDraft(bookId,"02").draft;
+  const evidence03=useLosChapterDraft(bookId,"03").draft;
+  const evidence04=useLosChapterDraft(bookId,"04").draft;
+  const evidence05=useLosChapterDraft(bookId,"05").draft;
+  const evidence06=useLosChapterDraft(bookId,"06").draft;
+  const evidence07=useLosChapterDraft(bookId,"07").draft;
+  const evidence08=useLosChapterDraft(bookId,"08").draft;
+  const evidence09=useLosChapterDraft(bookId,"09").draft;
+  const evidence10=useLosChapterDraft(bookId,"10").draft;
   const [authorized, setAuthorized] = useState<boolean | null>(null);
   const [showHelp, setShowHelp] = useState(false);
   const [helpSelection, setHelpSelection] = useState<string | null>(null);
@@ -175,7 +179,7 @@ function LosTeacherScreen({ lessonId }: { lessonId: string }) {
   };
 
     return <main id="main-content" className="los-app los-teacher-app">
-    <TeacherTopbar brand="LOS!" context="LOS! 1 · SAB31" href={"/los#/" + (lesson?.bookId ?? 1) + "/path"}/>
+    <TeacherTopbar brand="LOS!" context={"LOS! " + bookId + " · SAB" + (30 + bookId)} href={"/los#/" + bookId + "/path"}/>
     {authorized === null ? <div className="los-teacher-status">Avataan oppituntia…</div> :
       !authorized ? <section className="los-teacher-status">
         <h1>Kirjaudu ensin Opintopäiväkirjaan</h1>
@@ -185,7 +189,7 @@ function LosTeacherScreen({ lessonId }: { lessonId: string }) {
       !lesson || !session || !scene ? <section className="los-teacher-status">
         <h1>Oppitunnin opetusmateriaali ei ole vielä valmis</h1>
         <p>Teacher 2.0 on nyt käytössä oppitunneilla L001–L060. Muut oppitunnit toimivat edelleen nykyisessä Opetuspolussa.</p>
-        <a href={"/los#/" + (lesson?.bookId ?? 1) + "/path"}>Palaa Opetuspolkuun</a>
+        <a href={"/los#/" + bookId + "/path"}>Palaa Opetuspolkuun</a>
       </section> :
       <>
         <TeacherProgressBar value={sceneIndex+1} max={lesson.scenes.length}/>

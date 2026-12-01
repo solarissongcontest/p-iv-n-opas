@@ -1,0 +1,229 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-01",
+  "scope": "LOS! and English Master editorial completion",
+  "baselineCommit": "fc81477ecb9e62f5b7e80e08fba2bd46859000eb",
+  "status": "blocked-both-source-archives-unavailable",
+  "note": "Interim engineering ledger; neither original editorial delivery nor its completion ledger was accessible. Requested counts are user-reported scope, not independently verified source inventory. No delivered content has been regenerated or substituted.",
+  "batch01": {
+    "archive": "LOS_English_Master_Editorial_Batch_01.zip",
+    "archiveInspected": false,
+    "editorialValidationIndependentlyVerified": false,
+    "integrated": false,
+    "los": {
+      "book": 2,
+      "module": "SAB32",
+      "chapter": "01",
+      "lessonIds": [
+        "LOS2-L002",
+        "LOS2-L003",
+        "LOS2-L004",
+        "LOS2-L005",
+        "LOS2-L006"
+      ],
+      "chaptersIntegrated": 0,
+      "lessonsIntegrated": 0,
+      "audioStatus": "unrecorded per delivery request; source not inspected"
+    },
+    "englishMaster": {
+      "selfChecksRequested": 80,
+      "selfCheckChaptersRequested": 10,
+      "theorySectionsRequested": 6,
+      "lessonRecapsRequested": 14,
+      "chapterLessonLinksRequested": 16,
+      "writingSimulationRequested": 1,
+      "modelLetterRequested": 1,
+      "rubricRequested": 1,
+      "integratedCounts": {
+        "selfChecks": 0,
+        "theorySections": 0,
+        "lessonRecaps": 0,
+        "chapterLessonLinks": 0,
+        "writingSimulations": 0,
+        "modelLetters": 0,
+        "rubrics": 0
+      },
+      "provenanceLabel": "Original practice material based on autumn 2026 examination specifications; not an authentic YTL examination or a confirmed spring 2028 specification."
+    },
+    "archivePreserved": false
+  },
+  "engineering": {
+    "state": "partial-draft-not-release-ready",
+    "implemented": [
+      "Reusable catalog-scoped chapter hash resolution for books 1–8",
+      "Composite chapter/exercise identity utilities (not yet used by workbook persistence)",
+      "Legacy LOS1 lesson ID normalization and cross-book registry guard",
+      "Book workspace isolation on book change",
+      "Cross-book dictionary links preserve destination chapter",
+      "Explicit unavailable content instead of rendering LOS1 chapters or notes for other books",
+      "Unregistered qualified lesson routes use their own book namespace for draft reads",
+      "Canonical persisted lesson IDs accepted by Teacher session and history parsers for books 1–8",
+      "Local write guard refuses modern lesson/session history belonging to another book; legacy guided runner evidence stays LOS1-only",
+      "Client and API cloud payload validation uses destination book; owner/book/chapter optimistic revision keys unchanged",
+      "Book-scoped backup export, parse, planning and import; book1 01–10 and 91–93 compatibility retained; later books enumerate existing drafts in 01–99 without creating chapters",
+      "Backup UI in each book appendix rejects wrong book files",
+      "Legacy assessment adapters fail closed for later books; completion and independent evidence reject mismatched lesson ID",
+      "English Master offline staging compiler verifies source ZIP SHA256 and all members, rejects duplicate JSON keys/paths, validates normalized stable-ID modifications and explicit supersession, emits one deterministic staged package and journal",
+      "English Master loader now validates versioned manifests and compares cached content bytes to active digest, retains one previous offline fallback with visible status"
+    ],
+    "untouched": [
+      "LOS1 stored keys and payloads",
+      "Supabase schema and records",
+      "English Master Alpha 0.8 assets and existing supplemental practice",
+      "Existing LOS1 manuscripts and answer IDs"
+    ],
+    "open": [
+      "Actual later-book content registry and shared chapter/exercise/assessment renderers; workbook and assessment persistence remain LOS1-specific until canonical data adapter is implemented",
+      "Register later-book lesson content and validate its exact canonical chapter/exercise/media references, including chapter-level attribution; implement lesson resume and book-specific progress indexes",
+      "Generalize later-book assessment and external-evidence adapters; prevent false completion of diagnostic or examination lessons",
+      "Map both actual ZIP schemas into compiler internal normalized schema, merge actual editorial ledgers and verify every supplied validation result",
+      "Reconcile existing 94 separate English Master supplemental self-checks into canonical pack while preserving their existing storage keys and answer ordering; implement runtime self_check and pilot examination rendering based on actual delivery schemas",
+      "Test real later-book content and actual compiled English Master version including cache refresh and preservation of old progress",
+      "Verify permitted German TTS with actual scripts, device voice availability and listening accessibility; recorded audio remains incomplete",
+      "Keep source archives in authorized version-controlled storage after rights and contents reviewed; repository is public, raw archive not uploaded absent inspection",
+      "Cross-device cloud/backup verification with real student data remains pending; no claim of actual user's persisted data tested"
+    ]
+  },
+  "englishBaseline": {
+    "manifest": "public/english-master/content.manifest.json",
+    "version": "0.8",
+    "sha256": "93c12350f3af23660ac7464cf4a2490987e02e26867aa300610c2583ad2ce8f6",
+    "chapters": 122,
+    "lessons": 192,
+    "mediaEntries": 20,
+    "existingSupplementarySelfChecks": 94,
+    "existingSupplementaryChapters": [
+      "G01",
+      "G02",
+      "G03",
+      "G04",
+      "G05",
+      "G06",
+      "G07",
+      "G08",
+      "G09",
+      "G10"
+    ],
+    "source": "Original immutable Alpha 0.8 16-part gzip verified by GitHub Actions Python test and existing repository tests at checkpoint 3151b70530ee6a6e72fb60a01ebedc60cc557b76; 94 supplemental self-checks from documented existing implementation.",
+    "pipelineDecision": "Implemented offline staging compiler scripts/compile_english_master_editorial.py with an internal normalized adapter contract, original ZIP inventory, pinned 0.8 SHA256, stable field IDs, per-field SHA preconditions, explicit supersession, duplicate/conflict detection and one deterministic versioned pack. Active manifest loader supports 0.8-editorial.N; original public assets and 94 legacy supplemental exercises unchanged. Exact adapter, legacy supplement consolidation, actual compilation/release and new assessment renderers are not implemented. No new runtime overlay."
+  },
+  "verification": {
+    "focusedUnitTests": {
+      "status": "passed",
+      "passed": 4,
+      "failed": 0,
+      "command": "node --experimental-strip-types --test tests/los-book-identity.test.ts",
+      "moduleBlob": "0147c603e798554e441dd021430e5e43f261da1f",
+      "testBlob": "a03dc3f8508610ca63ca3138eb844612f2d03c7a",
+      "note": "Locally executed byte-identical copies confirmed against repository blob hashes; synthetic eight-book catalog fixtures only."
+    },
+    "fullContentValidation": "Both deliveries blocked, original Alpha 0.8 actual asset structural validation passed at checkpoint",
+    "fullUnitAndRegression": "786/786 passed at recorded checkpoint; latest loader/evidence changes require new CI",
+    "typecheck": "passed at recorded checkpoint",
+    "lint": "passed at recorded checkpoint",
+    "productionBuild": "passed at recorded checkpoint",
+    "browserTests": "English Master passed at recorded checkpoint; LOS browser cancelled on branch update",
+    "actualIntegratedContentTests": "Blocked: archives unavailable",
+    "checkpoint": {
+      "commit": "3151b70530ee6a6e72fb60a01ebedc60cc557b76",
+      "qualityRun": 46732490913,
+      "qualityStatus": "success",
+      "nodeTests": {
+        "passed": 786,
+        "failed": 0
+      },
+      "pythonCompilerTests": {
+        "passed": 6,
+        "failed": 0,
+        "realBaselineVerified": true
+      },
+      "lint": "passed",
+      "typecheck": "passed",
+      "productionBuild": "passed",
+      "vercelBuildParity": "passed",
+      "englishBrowser": {
+        "run": 46732490955,
+        "status": "success",
+        "scope": "existing Alpha 0.8 and regression fixtures; no batch content"
+      },
+      "losBrowser": {
+        "run": 46732491068,
+        "status": "cancelled"
+      },
+      "priorFailure": {
+        "run": 46731616446,
+        "passed": 782,
+        "failed": 1,
+        "cause": "Old source-regex assertion required book1-only backup implementation; replaced with behavior test for legacy backup round-trip"
+      }
+    }
+  },
+  "nextBatches": [
+    "Acquire exact original Batches 01 and 02; preserve verified hashes, source files, schemas, completion ledgers and original editorial statuses in authorized version control, then independently compare and validate all combined modifications",
+    "Complete LOS2 actual data adapter, ten chapters and 60 guided lessons, 234 workbook entries, diagnostic, reviews, ten chapter assessments, both 35-point written exams, media fallback and actual cross-book persistence/progress tests",
+    "Complete actual English Master canonical compilation, migration of existing supplements, original writing/pilot exam and scoring UI; use original-practice autumn 2026 provenance, not authentic YTL or confirmed spring 2028 rules",
+    "Continue LOS3–8 book-by-book canonical editorial revisions and integration; preserve LOS1, verify outstanding quality requirements",
+    "Finish English Master theory and core teaching, reading/listening/writing/exam academies and release verification; no invented completion claims"
+  ],
+  "batch02": {
+    "archive": "LOS_English_Master_Editorial_Batch_02.zip",
+    "archiveInspected": false,
+    "archivePreserved": false,
+    "editorialValidationIndependentlyVerified": false,
+    "integrated": false,
+    "combinedScope": {
+      "los": {
+        "book": 2,
+        "module": "SAB32",
+        "requested": {
+          "chapters": 10,
+          "guidedLessons": 60,
+          "canonicalWorkbookEntries": 234,
+          "diagnostic": 1,
+          "chapterAssessments": 10,
+          "writtenExams": 2,
+          "pointsPerWrittenExam": 35,
+          "revisionLessons": true,
+          "vocabularyMorphologyIpa": true,
+          "readingListening": true,
+          "answerKeysScoring": true
+        },
+        "integrated": {
+          "chapters": 0,
+          "guidedLessons": 0,
+          "canonicalWorkbookEntries": 0,
+          "diagnostic": 0,
+          "chapterAssessments": 0,
+          "writtenExams": 0
+        },
+        "individualWorkbookReview": "Some entries incompletely reviewed according to user; exact entry statuses unknown until ZIP inspection.",
+        "audio": "Scripts unrecorded; exact scripts and rights not inspected; no audio produced or playback verified."
+      },
+      "englishMaster": {
+        "requested": {
+          "additionalSelfChecks": 80,
+          "initialTheorySections": 6,
+          "subsequentlyExpandedBriefSections": 85,
+          "lessonRecaps": 14,
+          "chapterLessonLinks": 16,
+          "targetedCoreLessonRevisions": 3,
+          "writingExamPractice": true,
+          "multiSectionPilotExam": 1,
+          "rubricsAndModelAnswers": true
+        },
+        "integrated": {
+          "additionalSelfChecks": 0,
+          "initialTheorySections": 0,
+          "subsequentlyExpandedBriefSections": 0,
+          "lessonRecaps": 0,
+          "chapterLessonLinks": 0,
+          "targetedCoreLessonRevisions": 0,
+          "writingExamPractice": 0,
+          "multiSectionPilotExam": 0,
+          "rubricsAndModelAnswers": 0
+        },
+        "conflictValidation": "Blocked on original ZIPs, not inferred from requested counts."
+      }
+    }
+  }
+}

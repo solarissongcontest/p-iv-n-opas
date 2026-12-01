@@ -73,6 +73,7 @@ export const Route=createFileRoute("/api/los-sync")({
           const url=new URL(request.url);
           const {bookId,chapterId}=parseKey(url.searchParams.get("book"),url.searchParams.get("chapter"));
           const record=await currentRecord(db,ownerId,bookId,chapterId);
+          if(record&&!validateLosCloudDraft(record.payload,bookId))return reply({error:"Pilvitieto ei vastaa kirjaa; tietoja ei muutettu."},409);
           return reply({record});
         }catch(error){return handleError(error);}
       },
@@ -85,7 +86,7 @@ export const Route=createFileRoute("/api/los-sync")({
           if(!body||!validLosChapter(body.book_id,body.chapter_id)||
             typeof body.expected_revision!=="number" || !Number.isSafeInteger(body.expected_revision) ||
             body.expected_revision<0 || body.expected_revision>1_000_000_000 ||
-            !validateLosCloudDraft(body.payload)){
+            !validateLosCloudDraft(body.payload,body.book_id)){
             return reply({error:"Tallennuspyynnössä on virheellinen tai liian suuri tieto."},400);
           }
           const bookId=body.book_id;
@@ -110,6 +111,7 @@ export const Route=createFileRoute("/api/los-sync")({
           }
           // Stale revision. Never silently replace data from another device.
           const record=await currentRecord(db,ownerId,bookId,chapterId);
+          if(record&&!validateLosCloudDraft(record.payload,bookId))return reply({error:"Pilvitieto ei vastaa kirjaa; tietoja ei muutettu."},409);
           return reply({error:"Toinen laite on tallentanut uudemman version.",record},409);
         }catch(error){return handleError(error);}
       },

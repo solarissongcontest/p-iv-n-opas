@@ -9,12 +9,11 @@ export function LosBackups({bookId}:{bookId:number}){
   const [preview,setPreview]=useState<LosBookBackup|null>(null);
   const [replaceConfirmed,setReplaceConfirmed]=useState(false);
   const [status,setStatus]=useState("");
-  if(bookId!==1)return null;
   const exportAll=()=>{
     try {
       const backup=createLosBookBackup(bookId);
       downloadLosBookBackup(backup);
-      setStatus(`Ladattiin LOS! 1:n varmuuskopio, jossa on ${Object.keys(backup.chapters).length} tallennuskohdetta.`);
+      setStatus(`Ladattiin LOS! ${bookId}:n varmuuskopio, jossa on ${Object.keys(backup.chapters).length} tallennuskohdetta.`);
     }catch(error){setStatus(error instanceof Error?error.message:"Varmuuskopion vienti epäonnistui.");}
   };
   const chooseFile=async(event:ChangeEvent<HTMLInputElement>)=>{
@@ -23,7 +22,7 @@ export function LosBackups({bookId}:{bookId:number}){
     if(!file)return;
     if(file.size>1_000_000){setStatus("Tiedosto on liian suuri (enintään 1 Mt).");return;}
     try{
-      const parsed=parseLosBookBackup(await file.text());
+      const parsed=parseLosBookBackup(await file.text(),bookId);
       setPreview(parsed);
       setStatus("Varmuuskopio tarkistettu. Valitse alla, miten tiedot tuodaan.");
     }catch(error){setStatus(error instanceof Error?error.message:"Varmuuskopiota ei voitu lukea.");}
@@ -36,19 +35,19 @@ export function LosBackups({bookId}:{bookId:number}){
       if(mode==="replace"){
         if(!replaceConfirmed)return;
         // A fresh local backup is downloaded before any intentional replacement.
-        downloadLosBookBackup(createLosBookBackup(bookId),`LOS-1-ennen-tuontia-${new Date().toISOString().slice(0,10)}.json`);
+        downloadLosBookBackup(createLosBookBackup(bookId),`LOS-${bookId}-ennen-tuontia-${new Date().toISOString().slice(0,10)}.json`);
       }
       const result=importLosBookBackup(preview,mode);
       setStatus(`Tuotu ${result.imported} tallennuskohdetta, ohitettu ${result.skipped}. Päivitä sivu tarvittaessa, jotta kaikki näkymät latautuvat.`);
       setPreview(null);setReplaceConfirmed(false);
     }catch(error){setStatus(error instanceof Error?error.message:"Tietojen tuonti epäonnistui.");}
   };
-  return <section className="los-backup-section" aria-label="LOS! 1:n omat varmuuskopiot">
+  return <section className="los-backup-section" aria-label={`LOS! ${bookId}:n omat varmuuskopiot`}>
     <p className="los-eyebrow">OMAT TIEDOT · VARMUUSKOPIOT</p>
     <h2>Siirrä opiskelutyö laitteesta toiseen</h2>
-    <p>Lataa LOS! 1:n muistiinpanot, kirjoitustehtävät, harjoitusvastaukset ja sanaston kertauskorttien aikataulut JSON-tiedostoksi. Voit tuoda saman tiedoston toisella laitteella myös silloin, kun pilvitallennusta ei ole otettu käyttöön.</p>
+    <p>Lataa LOS! {bookId}:n muistiinpanot, kirjoitustehtävät, harjoitusvastaukset ja sanaston kertauskorttien aikataulut JSON-tiedostoksi. Voit tuoda saman tiedoston toisella laitteella myös silloin, kun pilvitallennusta ei ole otettu käyttöön.</p>
     <div className="los-backup-actions">
-      <button type="button" onClick={exportAll}><Download size={17}/> Vie koko LOS! 1:n varmuuskopio</button>
+      <button type="button" onClick={exportAll}><Download size={17}/> Vie koko LOS! {bookId}:n varmuuskopio</button>
       <label className="los-backup-upload"><FileUp size={17}/> Tuo LOS!-varmuuskopio<input type="file" accept=".json,application/json" onChange={event=>void chooseFile(event)} /></label>
     </div>
     <p className="los-backup-warning"><ShieldAlert size={16}/> Tiedosto sisältää omat vastauksesi ja muistiinpanosi. Säilytä se yksityisenä. Tuonti ei vaadi pilvipalvelua.</p>

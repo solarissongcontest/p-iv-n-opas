@@ -1,3 +1,4 @@
+import { isStoredLosLessonId } from "../bookIdentity.ts";
 import { LOS1_MIDTERM_QUESTIONS, losExamReadyToSubmit } from "../content/los1Exams.ts";
 
 /**
@@ -116,6 +117,7 @@ export function teacherMidtermAssessmentStatus(
   if (lesson.examAssessment?.id !== "EX-MID") return {
     answered:0,expected:0,submitted:false,selfReviewed:false,ready:true,
   };
+  if(lesson.bookId!==1)return {answered:0,expected:0,submitted:false,selfReviewed:false,ready:false};
   const answered = LOS1_MIDTERM_QUESTIONS.filter(q => q.choices.some(option =>
     option.id === input?.testAnswers[q.id])).length;
   const submitted = Boolean(input?.testSubmittedAt && iso(input.testSubmittedAt));
@@ -189,7 +191,7 @@ const MAX_SESSION_HISTORY_BYTES=180_000;
 export function validTeacherSessionHistoryMap(value:unknown):value is TeacherSessionHistory {
   if(!record(value)||Object.keys(value).length>60)return false;
   const entries=Object.entries(value);
-  if(!entries.every(([id,sessions])=>/^L\d{3}$/.test(id) && Array.isArray(sessions) &&
+  if(!entries.every(([id,sessions])=>isStoredLosLessonId(id) && Array.isArray(sessions) &&
     sessions.length>0 && sessions.length<=MAX_SESSION_HISTORY_PER_LESSON &&
     sessions.every(session=>validTeacherSession(session) && session.lessonId===id)))return false;
   return new TextEncoder().encode(JSON.stringify(value)).length<=MAX_SESSION_HISTORY_BYTES;
@@ -197,7 +199,7 @@ export function validTeacherSessionHistoryMap(value:unknown):value is TeacherSes
 export function parseTeacherSessionHistory(value:unknown):TeacherSessionHistory {
   if(!record(value))return {};
   const result=Object.fromEntries(Object.entries(value).filter(([id,entries])=>
-    /^L\d{3}$/.test(id) && Array.isArray(entries) && entries.length>0 &&
+    isStoredLosLessonId(id) && Array.isArray(entries) && entries.length>0 &&
     entries.length<=MAX_SESSION_HISTORY_PER_LESSON &&
     entries.every(session=>validTeacherSession(session) && session.lessonId===id)
   ).slice(0,60)) as TeacherSessionHistory;
@@ -250,12 +252,12 @@ export function validTeacherSessionMap(value: unknown): value is Record<string, 
   if (!record(value)) return false;
   const entries = Object.entries(value);
   return entries.length <= 60 && entries.every(([key, entry]) =>
-    /^L\d{3}$/.test(key) && validTeacherSession(entry) && entry.lessonId === key);
+    isStoredLosLessonId(key) && validTeacherSession(entry) && entry.lessonId === key);
 }
 export function parseTeacherSessions(value: unknown): Record<string, TeacherSession> {
   if (!record(value)) return {};
   return Object.fromEntries(Object.entries(value).filter(([key, entry]) =>
-    /^L\d{3}$/.test(key) && validTeacherSession(entry) && entry.lessonId === key,
+    isStoredLosLessonId(key) && validTeacherSession(entry) && entry.lessonId === key,
   ).slice(0, 60)) as Record<string, TeacherSession>;
 }
 export function normalizeTeacherAnswer(answer: string, language: "de" | "en" = "de"): string {
@@ -376,6 +378,7 @@ export function teacherCompletionBlockers(session: TeacherSession, lesson: Teach
   practiceAnswers: Readonly<Record<string, string>>, practiceChecked: readonly string[] = [],
   chapterAssessment?: TeacherChapterAssessmentInput, externalReady: boolean = !lesson.externalCheck): string[] {
   const missing: string[] = [];
+  if(session.lessonId!==lesson.id)return ["Tallennettu suoritus kuuluu toiseen oppituntiin."];
   if (teacherSessionNeedsReview(session,lesson))
     missing.push("Oppitunnin sisältö on muuttunut. Arkistoi vanha suoritus ja aloita päivitetty oppitunti.");
   if (!externalReady) missing.push("Kirjan erillinen kertaus- tai arviointiosio on vielä kesken.");
@@ -482,7 +485,7 @@ export function finishTeacherSession(session: TeacherSession, lesson: TeacherLes
     { ...session, updatedAt: now, completedAt: now };
 }
 export function independentTeacherEvidence(session: TeacherSession, lesson: TeacherLesson): number {
-  if(teacherSessionNeedsReview(session,lesson))return 0;
+  if(session.lessonId!==lesson.id || teacherSessionNeedsReview(session,lesson))return 0;
   const eligible = new Set(lesson.scenes.filter(scene =>
     scene.question && ["independent", "application", "exit"].includes(scene.question.evidenceRole ?? ""))
     .map(scene => scene.id));

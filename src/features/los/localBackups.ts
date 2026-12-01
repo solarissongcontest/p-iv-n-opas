@@ -1,5 +1,6 @@
 import { getDeviceOwnerId } from "../../lib/deviceSession.ts";
-import { validLosChapter, validateLosCloudDraft, draftIsEmpty } from "./cloudContract.ts";
+import { validLosChapter, validateLosCloudDraft, draftIsEmpty, losDraftBelongsToBook } from "./cloudContract.ts";
+import { isLosBookId } from "./bookIdentity.ts";
 import { losDraftKey, parseLosDraft, type LosChapterDraft } from "./studyState.ts";
 
 export const LOS_BACKUP_FORMAT="los-book-backup-v1";
@@ -14,7 +15,10 @@ function chapterRange(bookId:number){
   // 91 = Kertaus I / EX-MID; 92 = Kertaus II; 93 = EX-FINAL / L060 summary.
   // None is an eleventh chapter. Older backups remain accepted.
   const chapters=Array.from({length:10},(_,i)=>String(i+1).padStart(2,"0"));
-  return bookId===1?[...chapters,"91","92","93"]:[];
+  if(!isLosBookId(bookId))throw new Error("Tuntematon LOS!-kirja.");
+  // Later books may use additional assessment slots. Enumerating possible keys
+  // does not create chapters; only existing, nonempty drafts are exported.
+  return bookId===1?[...chapters,"91","92","93"]:Array.from({length:99},(_,i)=>String(i+1).padStart(2,"0"));
 }
 export function createLosBookBackup(bookId=1):LosBookBackup{
   const chapters:Record<string,LosChapterDraft>={};
@@ -24,32 +28,36 @@ export function createLosBookBackup(bookId=1):LosBookBackup{
     let draft:LosChapterDraft;
     try{draft=parseLosDraft(localStorage.getItem(losDraftKey(bookId,chapter,ownerId)));}
     catch{continue;}
+    if(!losDraftBelongsToBook(draft,bookId))throw new Error("Tallennuskohde "+chapter+" sisältää toisen kirjan tietoja.");
     if(!draftIsEmpty(draft))chapters[chapter]=draft;
   }
   return {format:LOS_BACKUP_FORMAT,bookId,exportedAt:new Date().toISOString(),chapters};
 }
-export function parseLosBookBackup(value:string):LosBookBackup{
+export function parseLosBookBackup(value:string,expectedBookId?:number):LosBookBackup{
   if(new TextEncoder().encode(value).length>1_000_000)throw new Error("Varmuuskopiotiedosto on liian suuri.");
   let obj:unknown;
   try{obj=JSON.parse(value);}catch{throw new Error("Tiedosto ei ole kelvollista JSON-muotoa.");}
   if(!obj || typeof obj!=="object" || Array.isArray(obj))throw new Error("Varmuuskopion rakenne on virheellinen.");
   const data=obj as Partial<LosBookBackup>;
-  if(data.format!==LOS_BACKUP_FORMAT || data.bookId!==1 ||
+  if(data.format!==LOS_BACKUP_FORMAT || !isLosBookId(data.bookId) ||
     typeof data.exportedAt!=="string" || !Number.isFinite(Date.parse(data.exportedAt)) ||
     !data.chapters || typeof data.chapters!=="object" || Array.isArray(data.chapters)){
-    throw new Error("Tiedosto ei ole LOS! 1:n varmuuskopio.");
+    throw new Error("Tiedosto ei ole LOS!-varmuuskopio.");
   }
+  if(expectedBookId!==undefined && data.bookId!==expectedBookId)throw new Error("Varmuuskopio kuuluu toiseen LOS!-kirjaan.");
+  const bookId=data.bookId;
   const entries=Object.entries(data.chapters);
-  if(entries.length>chapterRange(1).length)throw new Error("Varmuuskopiossa on liian monta tallennuskohdetta.");
+  if(entries.length>chapterRange(bookId).length)throw new Error("Varmuuskopiossa on liian monta tallennuskohdetta.");
   const chapters:Record<string,LosChapterDraft>={};
   for(const [id,draft] of entries){
-    if(!validLosChapter(1,id)||!chapterRange(1).includes(id)||!validateLosCloudDraft(draft))
+    if(!validLosChapter(bookId,id)||!chapterRange(bookId).includes(id)||!validateLosCloudDraft(draft,bookId))
       throw new Error(`Varmuuskopion kappale ${id} sisältää virheellisiä tietoja.`);
     chapters[id]=draft;
   }
-  return {format:LOS_BACKUP_FORMAT,bookId:1,exportedAt:data.exportedAt,chapters};
+  return {format:LOS_BACKUP_FORMAT,bookId,exportedAt:data.exportedAt,chapters};
 }
 export function planLosBookImport(backup:LosBookBackup,existing:LosBookBackup){
+  if(backup.bookId!==existing.bookId)throw new Error("Varmuuskopio kuuluu toiseen LOS!-kirjaan.");
   const incoming=Object.keys(backup.chapters);
   const conflicts=incoming.filter(id=>!draftIsEmpty(existing.chapters[id]??{
     version:1,note:"",applicationDraft:"",bookmarked:false,practiceAnswers:{},
@@ -60,6 +68,7 @@ export function planLosBookImport(backup:LosBookBackup,existing:LosBookBackup){
 export function importLosBookBackup(backup:LosBookBackup,mode:"missing-only"|"replace"){
   const ownerId=getDeviceOwnerId();
   if(!ownerId)throw new Error("Laitteen omistajatunnus puuttuu.");
+  backup=parseLosBookBackup(JSON.stringify(backup),backup.bookId);
   const current=createLosBookBackup(backup.bookId);
   const plan=planLosBookImport(backup,current);
   const chosen=mode==="missing-only"?plan.newChapters:plan.incoming;
