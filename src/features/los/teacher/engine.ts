@@ -1,3 +1,4 @@
+import { isStoredLosLessonId } from "../bookIdentity.ts";
 import { LOS1_MIDTERM_QUESTIONS, losExamReadyToSubmit } from "../content/los1Exams.ts";
 
 /**
@@ -189,7 +190,7 @@ const MAX_SESSION_HISTORY_BYTES=180_000;
 export function validTeacherSessionHistoryMap(value:unknown):value is TeacherSessionHistory {
   if(!record(value)||Object.keys(value).length>60)return false;
   const entries=Object.entries(value);
-  if(!entries.every(([id,sessions])=>/^L\d{3}$/.test(id) && Array.isArray(sessions) &&
+  if(!entries.every(([id,sessions])=>isStoredLosLessonId(id) && Array.isArray(sessions) &&
     sessions.length>0 && sessions.length<=MAX_SESSION_HISTORY_PER_LESSON &&
     sessions.every(session=>validTeacherSession(session) && session.lessonId===id)))return false;
   return new TextEncoder().encode(JSON.stringify(value)).length<=MAX_SESSION_HISTORY_BYTES;
@@ -197,7 +198,7 @@ export function validTeacherSessionHistoryMap(value:unknown):value is TeacherSes
 export function parseTeacherSessionHistory(value:unknown):TeacherSessionHistory {
   if(!record(value))return {};
   const result=Object.fromEntries(Object.entries(value).filter(([id,entries])=>
-    /^L\d{3}$/.test(id) && Array.isArray(entries) && entries.length>0 &&
+    isStoredLosLessonId(id) && Array.isArray(entries) && entries.length>0 &&
     entries.length<=MAX_SESSION_HISTORY_PER_LESSON &&
     entries.every(session=>validTeacherSession(session) && session.lessonId===id)
   ).slice(0,60)) as TeacherSessionHistory;
@@ -250,12 +251,12 @@ export function validTeacherSessionMap(value: unknown): value is Record<string, 
   if (!record(value)) return false;
   const entries = Object.entries(value);
   return entries.length <= 60 && entries.every(([key, entry]) =>
-    /^L\d{3}$/.test(key) && validTeacherSession(entry) && entry.lessonId === key);
+    isStoredLosLessonId(key) && validTeacherSession(entry) && entry.lessonId === key);
 }
 export function parseTeacherSessions(value: unknown): Record<string, TeacherSession> {
   if (!record(value)) return {};
   return Object.fromEntries(Object.entries(value).filter(([key, entry]) =>
-    /^L\d{3}$/.test(key) && validTeacherSession(entry) && entry.lessonId === key,
+    isStoredLosLessonId(key) && validTeacherSession(entry) && entry.lessonId === key,
   ).slice(0, 60)) as Record<string, TeacherSession>;
 }
 export function normalizeTeacherAnswer(answer: string, language: "de" | "en" = "de"): string {
