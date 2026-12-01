@@ -117,6 +117,7 @@ export function teacherMidtermAssessmentStatus(
   if (lesson.examAssessment?.id !== "EX-MID") return {
     answered:0,expected:0,submitted:false,selfReviewed:false,ready:true,
   };
+  if(lesson.bookId!==1)return {answered:0,expected:0,submitted:false,selfReviewed:false,ready:false};
   const answered = LOS1_MIDTERM_QUESTIONS.filter(q => q.choices.some(option =>
     option.id === input?.testAnswers[q.id])).length;
   const submitted = Boolean(input?.testSubmittedAt && iso(input.testSubmittedAt));
@@ -377,6 +378,7 @@ export function teacherCompletionBlockers(session: TeacherSession, lesson: Teach
   practiceAnswers: Readonly<Record<string, string>>, practiceChecked: readonly string[] = [],
   chapterAssessment?: TeacherChapterAssessmentInput, externalReady: boolean = !lesson.externalCheck): string[] {
   const missing: string[] = [];
+  if(session.lessonId!==lesson.id)return ["Tallennettu suoritus kuuluu toiseen oppituntiin."];
   if (teacherSessionNeedsReview(session,lesson))
     missing.push("Oppitunnin sisältö on muuttunut. Arkistoi vanha suoritus ja aloita päivitetty oppitunti.");
   if (!externalReady) missing.push("Kirjan erillinen kertaus- tai arviointiosio on vielä kesken.");
