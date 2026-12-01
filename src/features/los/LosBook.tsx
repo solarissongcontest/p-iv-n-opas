@@ -405,6 +405,7 @@ function Appendix({ book }: { book: LosBookDefinition }) {
         </li>)}</ul>
       </details>
     </div>}
+    <LosBackups key={book.id} bookId={book.id}/>
   </section>;
 }
 function LosBookWorkspace({ book, location, move, goLibrary, openBook }: { book: LosBookDefinition; location: LosLocation; move: (chapter: string | null, section: LosSection) => void; goLibrary: () => void; openBook: (id: number, chapter?: string, section?: LosSection) => void }) {
