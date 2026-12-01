@@ -14,6 +14,9 @@ import json
 from pathlib import Path
 import re
 import tempfile
+import zipfile
+import stat
+from pathlib import PurePosixPath
 
 from audit_english_master_content import load_original, audit
 
@@ -47,11 +50,45 @@ def strict_pairs(pairs):
     return result
 
 
-def read_json(path):
+def parse_json(text):
     def invalid_constant(value):
         raise EditorialError("Invalid JSON constant: " + value)
-    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=strict_pairs,
+    return json.loads(text, object_pairs_hook=strict_pairs,
                       parse_constant=invalid_constant)
+
+
+def read_json(path):
+    return parse_json(path.read_text(encoding="utf-8"))
+
+
+def inspect_archive(path):
+    """Read every member and CRC without extracting or executing files."""
+    require(path.is_file() and path.stat().st_size <= 100_000_000, "Missing or oversized editorial archive")
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    files, seen, total = [], set(), 0
+    with zipfile.ZipFile(path) as archive:
+        for entry in archive.infolist():
+            name = entry.filename
+            parts = PurePosixPath(name).parts
+            require(bool(parts) and not name.startswith("/") and "\\" not in name
+                    and ":" not in name and ".." not in parts, "Unsafe ZIP path: " + name)
+            normalized = "/".join(parts).casefold()
+            require(normalized not in seen, "Duplicate ZIP path: " + name)
+            seen.add(normalized)
+            require(not stat.S_ISLNK(entry.external_attr >> 16) and not entry.flag_bits & 1,
+                    "Linked or encrypted ZIP member: " + name)
+            if entry.is_dir():
+                continue
+            total += entry.file_size
+            require(total <= 300_000_000 and entry.file_size <= 80_000_000,
+                    "Editorial ZIP exceeds decompression limits")
+            data = archive.read(entry)
+            require(len(data) == entry.file_size, "Truncated ZIP member: " + name)
+            if name.lower().endswith(".json"):
+                parse_json(data.decode("utf-8-sig"))
+            files.append({"path": name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+    require(bool(files), "Empty editorial archive")
+    return {"archive": path.name, "sha256": digest, "files": files}
 
 
 def canonical(value):
@@ -163,12 +200,14 @@ def compile_batches(base, batches, base_sha=BASE_SHA):
     return result, journal
 
 
-def stage_output(pack, journal, version, output):
+def stage_output(pack, journal, version, output, inventories=()):
     require(bool(re.fullmatch(r"0\.8-editorial\.[1-9][0-9]*", version)), "Invalid editorial version")
     require(not output.exists(), "Output directory must not exist")
     pack = copy.deepcopy(pack)
     pack["version"] = version
-    compressed = gzip.compress(canonical(pack), mtime=0)
+    raw = canonical(pack)
+    require(len(raw) <= 30_000_000, "Uncompressed package exceeds loader limit")
+    compressed = gzip.compress(raw, mtime=0)
     require(len(compressed) <= 25 * 1024 * 1024, "Compiled package exceeds loader limit")
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
@@ -186,6 +225,7 @@ def stage_output(pack, journal, version, output):
                     "sha256": hashlib.sha256(compressed).hexdigest(), "parts": parts}
         (stage / "content.manifest.json").write_bytes(canonical(manifest) + b"\n")
         (stage / "editorial-journal.json").write_bytes(canonical(journal) + b"\n")
+        (stage / "archive-inventories.json").write_bytes(canonical(list(inventories)) + b"\n")
         stage.rename(output)
 
 
@@ -193,20 +233,28 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", type=Path, default=Path("public/english-master/content.manifest.json"))
     parser.add_argument("--batch", type=Path, action="append", required=True)
+    parser.add_argument("--archive", type=Path, action="append", required=True,
+                        help="Actual original ZIP, one for each normalized batch in the same order")
     parser.add_argument("--version", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     require(args.output.resolve() != args.base.parent.resolve(), "Cannot overwrite baseline")
     manifest, base = load_original(args.base)
     require(manifest["sha256"] == BASE_SHA, "Original Alpha 0.8 baseline hash mismatch")
-    pack, journal = compile_batches(base, [read_json(path) for path in args.batch])
+    batches = [read_json(path) for path in args.batch]
+    require(len(args.archive) == len(batches), "Each batch needs its original ZIP")
+    inventories = [inspect_archive(path) for path in args.archive]
+    require(len({x["sha256"] for x in inventories}) == len(inventories), "Duplicate original archive")
+    for batch, inventory in zip(batches, inventories):
+        require(batch.get("archive_sha256") == inventory["sha256"], "Batch archive hash mismatch")
+    pack, journal = compile_batches(base, batches)
     # Report actual audit findings; a structural compile is not a language review.
     old, new = audit(base, manifest), audit(pack, manifest)
     def errors(report):
         return {(f["code"], f["id"], f["detail"]) for f in report.get("findings", [])
                 if f["severity"] == "error"}
     require(not (errors(new) - errors(old)), "New content audit errors")
-    stage_output(pack, journal, args.version, args.output)
+    stage_output(pack, journal, args.version, args.output, inventories)
     print(f"Staged {args.version}: {len(journal)} changes. Not released or publication-approved.")
 
 
