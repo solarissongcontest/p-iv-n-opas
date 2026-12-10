@@ -403,3 +403,33 @@
     display: none;
   }
 }
+
+.student-feedback-details {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+  line-height: 1.65;
+}
+.student-feedback-details > div {
+  padding: 10px 12px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.student-feedback-details p {
+  margin: 5px 0 0;
+}
+.student-feedback-tip {
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+.student-model-text {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid currentColor;
+}
+.student-model-text p {
+  white-space: pre-wrap;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}

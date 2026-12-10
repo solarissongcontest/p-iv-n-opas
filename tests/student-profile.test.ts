@@ -3,6 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { exam, examItems, examTotal, lessons, questions } from "../src/features/student/content.ts";
 import {
+  diagnoseAnswer,
+  getExamFeedback,
+  practiceFeedback,
+  entireTextModel,
+} from "../src/features/student/feedback.ts";
+import {
   correctAnswer,
   emptyState,
   examScore,
@@ -99,4 +105,32 @@ test("student storage is server-only and Arthur API gates on own profile", () =>
     /revoke all .* public, anon, authenticated/,
   );
   assert.match(read("src/routes/__root.tsx"), /<ProfileGate><Outlet \/><\/ProfileGate>/);
+});
+
+test("every practice and exam item has a detailed teaching explanation and transfer example", () => {
+  assert.equal(Object.keys(practiceFeedback).length, questions.length);
+  for (const q of questions) {
+    const feedback = practiceFeedback[q.id];
+    assert.ok(feedback, q.id);
+    assert.ok(feedback.why.length >= 70 && feedback.remember.length >= 25, q.id);
+  }
+  for (const item of examItems) {
+    const feedback = getExamFeedback(item.id);
+    assert.ok(feedback, item.id);
+    assert.ok(feedback.why.length >= 55 && feedback.remember.length >= 20, item.id);
+  }
+  assert.match(entireTextModel, /Etelä-Suomeen/);
+  assert.match(entireTextModel, /Harry Potter -kirjaa/);
+  assert.match(entireTextModel, /”Se riittää.” Isä avasi auton oven/);
+});
+test("feedback diagnoses demonstrable errors without penalizing accepted alternatives", () => {
+  assert.match(diagnoseAnswer("helsinki", ["Helsinki"]) ?? "", /alkukirjain/);
+  assert.match(diagnoseAnswer("koulu kirja", ["koulukirja"]) ?? "", /välilyönti/);
+  assert.match(diagnoseAnswer("sadeennuste", ["sade-ennuste"]) ?? "", /Yhdysmerkki/);
+  assert.match(diagnoseAnswer("- Hei!", ["– Hei!"]) ?? "", /vuorosanaviiva/);
+  assert.match(diagnoseAnswer("”Miksi?”, hän kysyi.", ["”Miksi?” hän kysyi."]) ?? "", /välimerkki/);
+  assert.match(diagnoseAnswer("", ["Helsinki"]) ?? "", /Et vielä kirjoittanut/);
+  assert.match(diagnoseAnswer("Turku", ["Helsinki"]) ?? "", /kirjainten tai sanojen/);
+  assert.equal(diagnoseAnswer("tumman vihreä", ["tummanvihreä", "tumman vihreä"]), null);
+  assert.equal(diagnoseAnswer('"Olen valmis."', ["”Olen valmis.”"]), null);
 });
