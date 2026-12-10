@@ -55,3 +55,16 @@ criteria and the final point rewards preserving already-correct spellings.
 - OPH, Perusopetuksen OPS 2014, T11/S3 and 6. vuosiluokan arviointikriteerit.
 - Kielitoimiston ohjepankki: yhdyssanat, alkukirjaimet, lainausmerkit ja vuorosanaviiva.
 - Original practice test and instructional material prepared for this project.
+
+## Detailed feedback
+
+Every practice question and every exam item includes an explanation of the underlying
+rule and a concrete comparison or memory aid. Objective tasks also identify observable
+differences in capitalization, spacing, hyphens, and punctuation when possible. This
+is deterministic comparison, not AI assessment of open writing. The submitted
+proofreading task includes a complete corrected model text. Feedback remains hidden
+until the practice answer is checked or the exam is submitted.
+
+Editorial reference: Kielitoimiston ohjepankki, instructions on compound words,
+colour terms, adjective compounds, capitalization of celestial objects, and punctuation
+of quotations and speech reporting.

@@ -1,14 +1,17 @@
 import { test, expect } from "@playwright/test";
 import { expectNoHorizontalOverflow } from "./helpers";
 
-test("Sofia's separate learning space supports review, practice and persistent exam drafts", async ({ page }) => {
+test("Sofia's separate learning space supports review, practice and persistent exam drafts", async ({
+  page,
+}) => {
   // Real local profile session; only progress storage is mocked. No production records are accessed.
   let cloud = { attempts: [], drafts: [], reviewed: [] };
   await page.route("**/api/sofia-progress", async (route) => {
     if (route.request().method() === "POST") cloud = route.request().postDataJSON();
     await route.fulfill({ status: 200, json: { state: cloud } });
   });
-  const nav = () => page.getByRole("navigation", { name: /oppilasnavigaatio/i }).filter({ visible: true });
+  const nav = () =>
+    page.getByRole("navigation", { name: /oppilasnavigaatio/i }).filter({ visible: true });
   await page.goto("/today");
   const code = process.env.SOFIA_DEVICE_SETUP_CODE;
   if (!code) throw new Error("SOFIA_DEVICE_SETUP_CODE must be configured for this local test");
@@ -27,6 +30,9 @@ test("Sofia's separate learning space supports review, practice and persistent e
   await page.getByLabel("Kirjoita oikea muoto").fill("tarkoituksella väärä vastaus");
   await page.getByRole("button", { name: "Tarkista vastaus" }).click();
   await expect(page.getByText("Harjoitellaan vielä.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Mikä muuttui?", { exact: true })).toBeVisible();
+  await expect(page.getByText("Miksi näin?", { exact: true })).toBeVisible();
+  await expect(page.getByText("Muista seuraavalla kerralla", { exact: true })).toBeVisible();
   await nav().getByRole("button", { name: "Kokeet", exact: true }).click();
   await page.getByRole("button", { name: "Aloita koe", exact: true }).click();
   await page.locator("#e1-0").fill("koulukirja");
@@ -35,6 +41,14 @@ test("Sofia's separate learning space supports review, practice and persistent e
   await nav().getByRole("button", { name: "Kokeet", exact: true }).click();
   await page.getByRole("button", { name: "Jatka keskeneräistä koetta" }).click();
   await expect(page.locator("#e1-0")).toHaveValue("koulukirja");
+  await expect(page.getByText("Miksi näin?", { exact: true })).toHaveCount(0);
+  await page.locator(".student-exam-nav").getByRole("button", { name: "8", exact: true }).click();
+  await page.getByRole("button", { name: "Palauta koe", exact: true }).click();
+  await page.getByRole("button", { name: "Palauta koe", exact: true }).last().click();
+  await expect(page.getByText("Miksi näin?", { exact: true }).first()).toBeVisible();
+  await page.locator(".student-exam-nav").getByRole("button", { name: "8", exact: true }).click();
+  await expect(page.getByText("Korjattu malliteksti", { exact: true })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
   await page.goto("/los");
   await expect(page.getByRole("heading", { name: "Hei, Sofia!" })).toBeVisible();
   await expect(page.locator(".student-app")).toBeVisible();

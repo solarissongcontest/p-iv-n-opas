@@ -32,6 +32,13 @@ import {
   type ExamDraft,
 } from "./state";
 import { useStudentState } from "./useStudentState";
+import {
+  diagnoseAnswer,
+  entireTextModel,
+  getExamFeedback,
+  practiceFeedback,
+  type Explanation,
+} from "./feedback";
 import "./student.css";
 
 type Page = "home" | "review" | "practice" | "exams" | "progress" | "mistakes";
@@ -43,6 +50,37 @@ const nav = [
   { id: "progress", label: "Osaaminen", icon: ChartNoAxesColumn },
 ] as const;
 const topicList = Object.keys(topics) as Topic[];
+
+function FeedbackExplanation({
+  detail,
+  diagnosis,
+}: {
+  detail: Explanation | undefined;
+  diagnosis?: string | null;
+}) {
+  return (
+    <div className="student-feedback-details">
+      {diagnosis && (
+        <div>
+          <strong>Mikä muuttui?</strong>
+          <p>{diagnosis}</p>
+        </div>
+      )}
+      {detail && (
+        <>
+          <div>
+            <strong>Miksi näin?</strong>
+            <p>{detail.why}</p>
+          </div>
+          <div className="student-feedback-tip">
+            <strong>Muista seuraavalla kerralla</strong>
+            <p>{detail.remember}</p>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 
 export function SofiaPortal({
   onSignOut,
@@ -199,7 +237,10 @@ export function SofiaPortal({
             >
               <strong>{feedback ? "Oikein!" : "Harjoitellaan vielä."}</strong>
               <p>Hyväksytty vastaus: {active.answers.join(" / ")}</p>
-              <p>{active.explanation}</p>
+              <FeedbackExplanation
+                detail={practiceFeedback[active.id]}
+                diagnosis={!feedback ? diagnoseAnswer(answer, active.answers) : null}
+              />
               <button className="student-primary" onClick={() => nextQuestion(mistakeOnly)}>
                 Seuraava tehtävä <ArrowRight size={18} />
               </button>
@@ -479,12 +520,28 @@ export function SofiaPortal({
                               {itemScore(item, draft)}/{item.points} p.
                             </strong>
                             {item.answers ? (
-                              <p>Hyväksytty vastaus: {item.answers.join(" / ")}</p>
+                              <>
+                                <p>Hyväksytty vastaus: {item.answers.join(" / ")}</p>
+                                <FeedbackExplanation
+                                  detail={getExamFeedback(item.id)}
+                                  diagnosis={diagnoseAnswer(
+                                    draft.answers[item.id] ?? "",
+                                    item.answers,
+                                  )}
+                                />
+                              </>
                             ) : (
                               <>
                                 <p>
                                   Vertaa vastaustasi. Valitse jokainen täyttynyt pisteytysperuste.
                                 </p>
+                                <FeedbackExplanation detail={getExamFeedback(item.id)} />
+                                {item.id === "e8-0" && (
+                                  <div className="student-model-text">
+                                    <strong>Korjattu malliteksti</strong>
+                                    <p>{entireTextModel}</p>
+                                  </div>
+                                )}
                                 {item.rubric?.map((rule, index) => (
                                   <label className="student-check" key={rule}>
                                     <input
