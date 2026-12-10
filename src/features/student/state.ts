@@ -87,18 +87,33 @@ export function recommend(state: StudentState, topic?: Topic): Question[] {
   });
 }
 
-export function practiceGrade(points: number) {
-  return points >= 95
-    ? 10
-    : points >= 85
-      ? 9
-      : points >= 70
-        ? 8
-        : points >= 55
-          ? 7
-          : points >= 40
-            ? 6
-            : points >= 25
-              ? 5
-              : 4;
+// The whole-number thresholds stay fixed; each passing interval is split into
+// four approximately equal bands. A failed attempt always receives grade 4.
+export const gradeBands = [
+  { min: 0, grade: "4" },
+  { min: 25, grade: "5" },
+  { min: 29, grade: "5+" },
+  { min: 33, grade: "5,5" },
+  { min: 37, grade: "6−" },
+  { min: 40, grade: "6" },
+  { min: 44, grade: "6+" },
+  { min: 48, grade: "6,5" },
+  { min: 52, grade: "7−" },
+  { min: 55, grade: "7" },
+  { min: 59, grade: "7+" },
+  { min: 63, grade: "7,5" },
+  { min: 67, grade: "8−" },
+  { min: 70, grade: "8" },
+  { min: 74, grade: "8+" },
+  { min: 78, grade: "8,5" },
+  { min: 82, grade: "9−" },
+  { min: 85, grade: "9" },
+  { min: 88, grade: "9+" },
+  { min: 90, grade: "9,5" },
+  { min: 93, grade: "10−" },
+  { min: 95, grade: "10" },
+] as const;
+
+export function practiceGrade(points: number): string {
+  return [...gradeBands].reverse().find((band) => points >= band.min)?.grade ?? "4";
 }

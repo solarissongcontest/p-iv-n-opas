@@ -533,3 +533,11 @@
 .student-grade-summary strong {
   font-size: 1.65rem;
 }
+
+.student-grade-bands {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px 12px;
+  margin-top: 12px;
+  font-size: 0.9rem;
+}

@@ -28,6 +28,7 @@ import {
   answeredItem,
   itemScore,
   practiceGrade,
+  gradeBands,
   recentByQuestion,
   recommend,
   type ExamDraft,
@@ -504,10 +505,14 @@ export function SofiaPortal({
                   )}
                   <details>
                     <summary>Arvosanarajat</summary>
-                    <p>
-                      4: 0–24 p. · 5: 25–39 p. · 6: 40–54 p. · 7: 55–69 p. · 8: 70–84 p. · 9: 85–94
-                      p. · 10: 95–100 p.
-                    </p>
+                    <div className="student-grade-bands">
+                      {gradeBands.map((band, i) => (
+                        <span key={band.grade}>
+                          <b>{band.grade}</b>: {band.min}–
+                          {(gradeBands[i + 1]?.min ?? examTotal + 1) - 1} p.
+                        </span>
+                      ))}
+                    </div>
                   </details>
                 </div>
               )}

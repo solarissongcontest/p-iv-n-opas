@@ -83,6 +83,8 @@ Previous exam drafts retain their original self-assessment format; new exams
 use the automatic version. Feedback retries do not modify an already submitted
 exam attempt; they are independent learning exercises.
 
-School-style practice marks: 4 = 0–24, 5 = 25–39, 6 = 40–54, 7 = 55–69,
-8 = 70–84, 9 = 85–94, 10 = 95–100. These are the project's practice scale,
-not an official national assessment scale.
+School-style practice marks: 4 = 0–24; the whole grades begin at 25, 40,
+55, 70, 85 and 95 points for grades 5–10. Passing bands are subdivided
+into plus, half and minus grades (for example 8+, 8,5, 9−), with the
+complete thresholds displayed in the exam. These are the project's practice
+scale, not an official national assessment scale.

@@ -23,6 +23,7 @@ import {
   mergeState,
   recommend,
   practiceGrade,
+  gradeBands,
   type ExamDraft,
 } from "../src/features/student/state.ts";
 import {
@@ -67,7 +68,7 @@ test("exam full credit and blank manual work never gains points", () => {
     if (item.rubric) draft.marked[item.id] = item.rubric.map((_, i) => i);
   }
   assert.equal(examScore(draft), 100);
-  assert.equal(practiceGrade(100), 10);
+  assert.equal(practiceGrade(100), "10");
   draft.answers["e8-0"] = "";
   assert.equal(examScore(draft), 90);
 });
@@ -237,22 +238,40 @@ test("visual correction diff preserves text and never marks an accepted answer",
     ),
   );
 });
-test("school marks have a 25 point pass boundary and monotonic clear thresholds", () => {
+test("school marks include plus, half and minus grades with exactly 25 points to pass", () => {
   const expected = [
-    [0, 4],
-    [24, 4],
-    [25, 5],
-    [39, 5],
-    [40, 6],
-    [54, 6],
-    [55, 7],
-    [69, 7],
-    [70, 8],
-    [84, 8],
-    [85, 9],
-    [94, 9],
-    [95, 10],
-    [100, 10],
-  ];
-  for (const [points, grade] of expected) assert.equal(practiceGrade(points!), grade);
+    [0, "4"],
+    [24, "4"],
+    [25, "5"],
+    [28, "5"],
+    [29, "5+"],
+    [33, "5,5"],
+    [39, "6−"],
+    [40, "6"],
+    [44, "6+"],
+    [48, "6,5"],
+    [54, "7−"],
+    [55, "7"],
+    [59, "7+"],
+    [63, "7,5"],
+    [69, "8−"],
+    [70, "8"],
+    [74, "8+"],
+    [78, "8,5"],
+    [84, "9−"],
+    [85, "9"],
+    [88, "9+"],
+    [90, "9,5"],
+    [94, "10−"],
+    [95, "10"],
+    [100, "10"],
+  ] as const;
+  for (const [points, grade] of expected) assert.equal(practiceGrade(points), grade);
+  for (let i = 0; i < gradeBands.length; i++) {
+    const band = gradeBands[i]!;
+    const upper = (gradeBands[i + 1]?.min ?? 101) - 1;
+    for (let points = band.min; points <= upper; points++) {
+      assert.equal(practiceGrade(points), band.grade);
+    }
+  }
 });
