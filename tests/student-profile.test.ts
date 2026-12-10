@@ -1,4 +1,12 @@
 import { test } from "node:test";
+import {
+  autoCriteria,
+  choicesByItem,
+  compareText,
+  proofreadingCriteria,
+  proofreadingModel,
+  rewriteModels,
+} from "../src/features/student/grading.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { exam, examItems, examTotal, lessons, questions } from "../src/features/student/content.ts";
@@ -133,4 +141,118 @@ test("feedback diagnoses demonstrable errors without penalizing accepted alterna
   assert.match(diagnoseAnswer("Turku", ["Helsinki"]) ?? "", /kirjainten tai sanojen/);
   assert.equal(diagnoseAnswer("tumman vihreä", ["tummanvihreä", "tumman vihreä"]), null);
   assert.equal(diagnoseAnswer('"Olen valmis."', ["”Olen valmis.”"]), null);
+});
+
+test("new exam is scored automatically, from empty to full 100 marks", () => {
+  const d: ExamDraft = {
+    id: "new",
+    gradingVersion: 2,
+    choices: {},
+    answers: {},
+    marked: {},
+    submitted: true,
+    at: 1,
+    section: 0,
+  };
+  assert.equal(examScore(d), 0);
+  for (const item of examItems) {
+    d.answers[item.id] = rewriteModels(item)[0] ?? "";
+    d.choices![item.id] = (choicesByItem[item.id] ?? []).map((q) => q.correct);
+    const criteria = autoCriteria(item, d.answers[item.id]!, d.choices![item.id]);
+    assert.equal(criteria.length, item.points, item.id);
+    assert.ok(
+      criteria.every((c) => c.passed),
+      item.id,
+    );
+  }
+  assert.equal(examScore(d), 100);
+  d.answers["e8-0"] = "";
+  assert.equal(examScore(d), 90);
+});
+test("proofreading awards separate correction points and accepts both colour spellings", () => {
+  const score = (text: string) => proofreadingCriteria(text).filter((c) => c.passed).length;
+  assert.equal(score(proofreadingModel), 10);
+  assert.equal(score(proofreadingModel.replace("tumman vihreitä", "tummanvihreitä")), 10);
+  const capitalization = proofreadingCriteria(
+    proofreadingModel.replace("Etelä-Suomeen", "etelä-suomeen"),
+  );
+  assert.equal(capitalization[1]?.passed, true);
+  assert.equal(capitalization[2]?.passed, false);
+  const hyphen = proofreadingCriteria(proofreadingModel.replace("Etelä-Suomeen", "Etelä Suomeen"));
+  assert.equal(hyphen[1]?.passed, false);
+  assert.equal(hyphen[2]?.passed, true);
+  assert.equal(score(proofreadingModel.replace("Harry Potter -kirjaa", "Harry Potter-kirjaa")), 9);
+  assert.equal(score(proofreadingModel.replace("tumman vihreitä", "tumman-vihreitä")), 9);
+  assert.equal(score(examItems.find((i) => i.id === "e8-0")!.prompt), 1);
+  assert.equal(score(""), 0);
+  assert.equal(
+    score("Viime viikolla Etelä-Suomeen koko ajan englanninkielisen Harry Potter -kirjaa"),
+    0,
+  );
+});
+test("dialogue and justification points are independently graded", () => {
+  const dialogue = examItems.find((i) => i.id === "e5-0")!;
+  assert.deepEqual(
+    autoCriteria(dialogue, "”Olen valmis”, sanoi Aino.").map((c) => c.passed),
+    [true, true],
+  );
+  assert.deepEqual(
+    autoCriteria(dialogue, "”Olen valmis.” sanoi Aino.").map((c) => c.passed),
+    [true, false],
+  );
+  assert.deepEqual(
+    autoCriteria(dialogue, "Olen valmis sanoi Aino.").map((c) => c.passed),
+    [false, false],
+  );
+  const reason = examItems.find((i) => i.id === "e7-0")!;
+  assert.deepEqual(
+    autoCriteria(reason, "Hän asuu Pohjois-Euroopassa.", [0]).map((c) => c.passed),
+    [true, false],
+  );
+  assert.deepEqual(
+    autoCriteria(reason, "Hän asuu pohjois-Euroopassa.", [1]).map((c) => c.passed),
+    [false, true],
+  );
+});
+test("visual correction diff preserves text and never marks an accepted answer", () => {
+  const result = compareText("Harry Potter-kirja", ["Harry Potter -kirja"]);
+  assert.ok(result.parts.some((p) => p.kind === "added" && p.text === " "));
+  assert.equal(
+    result.parts
+      .filter((p) => p.kind !== "added")
+      .map((p) => p.text)
+      .join(""),
+    "Harry Potter-kirja",
+  );
+  assert.equal(
+    result.parts
+      .filter((p) => p.kind !== "removed")
+      .map((p) => p.text)
+      .join(""),
+    "Harry Potter -kirja",
+  );
+  assert.ok(
+    compareText("tummanvihreä", ["tumman vihreä", "tummanvihreä"]).parts.every(
+      (p) => p.kind === "same",
+    ),
+  );
+});
+test("school marks have a 25 point pass boundary and monotonic clear thresholds", () => {
+  const expected = [
+    [0, 4],
+    [24, 4],
+    [25, 5],
+    [39, 5],
+    [40, 6],
+    [54, 6],
+    [55, 7],
+    [69, 7],
+    [70, 8],
+    [84, 8],
+    [85, 9],
+    [94, 9],
+    [95, 10],
+    [100, 10],
+  ];
+  for (const [points, grade] of expected) assert.equal(practiceGrade(points!), grade);
 });

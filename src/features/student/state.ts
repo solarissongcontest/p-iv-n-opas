@@ -1,8 +1,13 @@
 import { examItems, questions, type ExamItem, type Question, type Topic } from "./content.ts";
+import { correctAnswer } from "./answer.ts";
+import { automaticItemScore, choicesByItem } from "./grading.ts";
+export { correctAnswer, normalizeAnswer } from "./answer.ts";
 
 export type PracticeAttempt = { id: string; questionId: string; correct: boolean; at: number };
 export type ExamDraft = {
   id: string;
+  gradingVersion?: 2 | undefined;
+  choices?: Record<string, number[]> | undefined;
   answers: Record<string, string>;
   marked: Record<string, number[]>;
   submitted: boolean;
@@ -11,19 +16,25 @@ export type ExamDraft = {
 };
 export type StudentState = { attempts: PracticeAttempt[]; drafts: ExamDraft[]; reviewed: string[] };
 export const emptyState = (): StudentState => ({ attempts: [], drafts: [], reviewed: [] });
-export function normalizeAnswer(value: string) {
-  return value.normalize("NFC").trim().replace(/\s+/g, " ").replace(/["“]/g, "”");
-}
-export function correctAnswer(value: string, alternatives: string[]) {
-  return alternatives.some((a) => normalizeAnswer(a) === normalizeAnswer(value));
-}
 export function itemScore(item: ExamItem, draft: ExamDraft) {
+  if (draft.gradingVersion === 2)
+    return automaticItemScore(item, draft.answers[item.id] ?? "", draft.choices?.[item.id]);
   if (item.answers)
     return correctAnswer(draft.answers[item.id] ?? "", item.answers) ? item.points : 0;
   if (!draft.answers[item.id]?.trim()) return 0;
   return new Set(
     (draft.marked[item.id] ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < item.points),
   ).size;
+}
+export function answeredItem(item: ExamItem, draft: ExamDraft) {
+  const hasText = Boolean(draft.answers[item.id]?.trim());
+  const choices = draft.gradingVersion === 2 ? choicesByItem[item.id] : undefined;
+  if (!choices?.length) return hasText;
+  const complete = choices.every((q, i) => {
+    const value = draft.choices?.[item.id]?.[i] ?? -1;
+    return Number.isInteger(value) && value >= 0 && value < q.options.length;
+  });
+  return item.id.startsWith("e6-") ? complete : hasText && complete;
 }
 export function examScore(draft: ExamDraft) {
   return examItems.reduce((sum, item) => sum + itemScore(item, draft), 0);
@@ -81,13 +92,13 @@ export function practiceGrade(points: number) {
     ? 10
     : points >= 85
       ? 9
-      : points >= 75
+      : points >= 70
         ? 8
-        : points >= 65
+        : points >= 55
           ? 7
-          : points >= 55
+          : points >= 40
             ? 6
-            : points >= 40
+            : points >= 25
               ? 5
               : 4;
 }
