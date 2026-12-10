@@ -2,6 +2,7 @@ import {expect,test} from "@playwright/test";
 import {expectNoHorizontalOverflow} from "./helpers";
 
 async function enter(page:import("@playwright/test").Page){
+  await page.route("**/api/profile-session", route => route.fulfill({status:200,json:{profile:"Arthur"}}));
   await page.addInitScript(()=>{
     if(!["localhost","127.0.0.1"].includes(window.location.hostname))return;
     localStorage.setItem("opk.device-authorized","Local test learner");

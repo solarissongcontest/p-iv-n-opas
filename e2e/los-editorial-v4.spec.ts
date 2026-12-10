@@ -3,6 +3,7 @@ import {expectNoHorizontalOverflow} from "./helpers";
 
 /** Local-only owner fixture, not a production authentication test. */
 async function openReader(page:import("@playwright/test").Page) {
+  await page.route("**/api/profile-session", route => route.fulfill({status:200,json:{profile:"Arthur"}}));
   await page.addInitScript(()=>{
     if(!["localhost","127.0.0.1"].includes(window.location.hostname))return;
     window.localStorage.setItem("opk.device-authorized","Arthur");

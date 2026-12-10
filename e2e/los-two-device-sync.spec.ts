@@ -15,6 +15,7 @@ test("phone and desktop exchange notes, reject conflicting edits and preserve lo
  const requestDiagnostics:string[]=[];
  const create=async() => {
   const context=await browser.newContext({acceptDownloads:true,serviceWorkers:"block"});
+  await context.route("**/api/profile-session", route=>route.fulfill({status:200,json:{profile:"Arthur"}}));
   await context.addInitScript((args)=>{
     if(!["localhost","127.0.0.1"].includes(location.hostname))return;
     localStorage.setItem("opk.device-authorized","Arthur");

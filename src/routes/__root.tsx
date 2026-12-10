@@ -28,6 +28,7 @@ import studyosCss from "../styles/studyos.css?url";
 import studyosMapCss from "../styles/studyos-map.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { PwaUpdatePrompt } from "../components/PwaUpdatePrompt";
+import { ProfileGate } from "../app/ProfileGate";
 
 function NotFoundComponent() {
   return (
@@ -162,7 +163,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
+      <ProfileGate><Outlet /></ProfileGate>
       <PwaUpdatePrompt />
     </QueryClientProvider>
   );

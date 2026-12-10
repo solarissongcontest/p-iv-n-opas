@@ -1,0 +1,102 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { exam, examItems, examTotal, lessons, questions } from "../src/features/student/content.ts";
+import {
+  correctAnswer,
+  emptyState,
+  examScore,
+  mergeState,
+  recommend,
+  practiceGrade,
+  type ExamDraft,
+} from "../src/features/student/state.ts";
+import {
+  createProfileToken,
+  verifyProfileToken,
+  normalizeProfile,
+  verifySetupCode,
+  getProfile,
+  profileCookie,
+} from "../src/lib/profileSession.server.ts";
+
+test("original eight-part 100 point exam and material are complete", () => {
+  assert.equal(examTotal, 100);
+  assert.deepEqual(
+    exam.sections.map((s) => s.items.reduce((sum, i) => sum + i.points, 0)),
+    [10, 10, 12, 12, 12, 14, 20, 10],
+  );
+  assert.equal(new Set(examItems.map((i) => i.id)).size, examItems.length);
+  assert.equal(lessons.length, 14);
+  assert.equal(questions.length, 58);
+  for (const topic of ["compounds", "names", "dialogue"])
+    for (const level of [1, 2, 3, 4])
+      assert.ok(questions.some((q) => q.topic === topic && q.difficulty === level));
+});
+test("marking is case, spacing and punctuation sensitive but accepts sanctioned alternatives", () => {
+  assert.ok(correctAnswer("tumman vihreä", ["tummanvihreä", "tumman vihreä"]));
+  assert.ok(!correctAnswer("Suomen kieli", ["suomen kieli"]));
+  assert.ok(!correctAnswer("Harry Potter-kirja", ["Harry Potter -kirja"]));
+  assert.ok(!correctAnswer("”Varo!”, hän huusi.", ["”Varo!” hän huusi."]));
+});
+test("exam full credit and blank manual work never gains points", () => {
+  const draft: ExamDraft = {
+    id: "draft",
+    at: 1,
+    submitted: true,
+    section: 0,
+    answers: {},
+    marked: {},
+  };
+  for (const item of examItems) {
+    draft.answers[item.id] = item.answers?.[0] ?? "open answer";
+    if (item.rubric) draft.marked[item.id] = item.rubric.map((_, i) => i);
+  }
+  assert.equal(examScore(draft), 100);
+  assert.equal(practiceGrade(100), 10);
+  draft.answers["e8-0"] = "";
+  assert.equal(examScore(draft), 90);
+});
+test("state sync deduplicates attempts, preserves submission and prioritizes mistakes", () => {
+  const state = emptyState();
+  const first = questions[0]!;
+  state.attempts = [{ id: "a", questionId: first.id, correct: false, at: 1 }];
+  const draft: ExamDraft = { id: "d", at: 1, answers: {}, marked: {}, submitted: true, section: 0 };
+  state.drafts = [draft];
+  const later = emptyState();
+  later.drafts = [{ ...draft, at: 2, submitted: false }];
+  assert.equal(mergeState(state, later).drafts[0]?.submitted, true);
+  assert.equal(mergeState(state, state).attempts.length, 1);
+  assert.equal(recommend(state)[0]?.id, first.id);
+});
+test("profile tokens expire, cannot be forged, and do not authorize a different profile", () => {
+  const secret = "test-secret-for-isolated-unit-test";
+  const token = createProfileToken("Sofia", secret, 1000);
+  assert.equal(verifyProfileToken(token, secret, 1001), "Sofia");
+  assert.equal(verifyProfileToken(token + "x", secret, 1001), null);
+  assert.equal(verifyProfileToken(token, "another-secret", 1001), null);
+  assert.equal(verifyProfileToken(token, secret, 1000 + 181 * 24 * 3600 * 1000), null);
+  assert.equal(normalizeProfile(" sofia "), "Sofia");
+  assert.equal(verifySetupCode("Arthur", "a", {}), false);
+  assert.equal(
+    verifySetupCode("Sofia", "test-code-at-least-24-chars", {
+      SOFIA_DEVICE_SETUP_CODE: "test-code-at-least-24-chars",
+    }),
+    true,
+  );
+  const request = new Request("https://example.test/api/profile-session", {
+    headers: { cookie: "opk_profile_v1=" + createProfileToken("Sofia", secret) },
+  });
+  assert.equal(getProfile(request, secret), "Sofia");
+  assert.match(profileCookie(request, token), /HttpOnly; SameSite=Strict; Max-Age=.*; Secure/);
+});
+test("student storage is server-only and Arthur API gates on own profile", () => {
+  const read = (p: string) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
+  assert.match(read("src/routes/api.device-auth.ts"), /getProfile\(request\) !== "Arthur"/);
+  assert.match(read("src/routes/api.sofia-progress.ts"), /getProfile\(request\)\s*!==\s*"Sofia"/);
+  assert.match(
+    read("supabase/migrations/20261210193329_student_profile_progress.sql"),
+    /revoke all .* public, anon, authenticated/,
+  );
+  assert.match(read("src/routes/__root.tsx"), /<ProfileGate><Outlet \/><\/ProfileGate>/);
+});

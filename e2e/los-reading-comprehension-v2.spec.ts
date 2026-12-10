@@ -3,6 +3,7 @@ import {expectNoHorizontalOverflow} from "./helpers";
 
 /** Loopback owner-cache fixture only, not a production auth test. */
 async function enterLocalLos(page:import("@playwright/test").Page){
+  await page.route("**/api/profile-session", route => route.fulfill({status:200,json:{profile:"Arthur"}}));
   await page.addInitScript(()=>{
     if(!["localhost","127.0.0.1"].includes(window.location.hostname))return;
     localStorage.setItem("opk.device-authorized","Arthur");

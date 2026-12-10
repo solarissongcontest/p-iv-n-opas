@@ -7,7 +7,8 @@ import {expectNoHorizontalOverflow} from "./helpers";
  * on loopback. Does not hit or bypass the production auth endpoint.
  */
 async function enterLocalBook(page:import("@playwright/test").Page){
- await page.addInitScript(()=>{
+ await page.route("**/api/profile-session", route => route.fulfill({status:200,json:{profile:"Arthur"}}));
+  await page.addInitScript(()=>{
   if(!["localhost","127.0.0.1"].includes(window.location.hostname))return;
   window.localStorage.setItem("opk.device-authorized","Arthur");
   window.localStorage.setItem("opk.owner-id","00000000-0000-4000-8000-000000000195");

@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 25
     env:
       E2E_BASE_URL: ${{ github.event.inputs.base_url || 'https://opiskelupaivakirja.vercel.app' }}
+      ARTHUR_DEVICE_SETUP_CODE: ${{ secrets.ARTHUR_DEVICE_SETUP_CODE }}
       EXPECTED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - name: Checkout exact release commit

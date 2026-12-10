@@ -58,5 +58,6 @@ jobs:
       - name: Send one real Web Push test
         env:
           E2E_BASE_URL: ${{ steps.resolve.outputs.base_url }}
+          ARTHUR_DEVICE_SETUP_CODE: ${{ secrets.ARTHUR_DEVICE_SETUP_CODE }}
           SEND_PUSH_TEST: "true"
         run: bunx playwright test e2e/push-delivery.spec.ts --project=desktop-chromium

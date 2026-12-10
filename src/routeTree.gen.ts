@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as EnglishMasterRouteImport } from './routes/english-master'
+import { Route as LosRouteImport } from './routes/los'
 import { Route as TodayRouteImport } from './routes/today'
 import { Route as ApiDeviceAuthRouteImport } from './routes/api.device-auth'
+import { Route as ApiLosSyncRouteImport } from './routes/api.los-sync'
+import { Route as ApiProfileSessionRouteImport } from './routes/api.profile-session'
 import { Route as ApiReleaseInfoRouteImport } from './routes/api.release-info'
+import { Route as ApiSofiaProgressRouteImport } from './routes/api.sofia-progress'
 import { Route as ExamsIndexRouteImport } from './routes/exams/index'
 import { Route as ExamsExamIdRouteImport } from './routes/exams/$examId'
+import { Route as LosLessonsLessonIdRouteImport } from './routes/los-lessons.$lessonId'
 import { Route as PlanIndexRouteImport } from './routes/plan/index'
 import { Route as PracticeIndexRouteImport } from './routes/practice/index'
 import { Route as ProgressIndexRouteImport } from './routes/progress/index'
@@ -50,6 +56,16 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnglishMasterRoute = EnglishMasterRouteImport.update({
+  id: '/english-master',
+  path: '/english-master',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LosRoute = LosRouteImport.update({
+  id: '/los',
+  path: '/los',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TodayRoute = TodayRouteImport.update({
   id: '/today',
   path: '/today',
@@ -60,9 +76,24 @@ const ApiDeviceAuthRoute = ApiDeviceAuthRouteImport.update({
   path: '/api/device-auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLosSyncRoute = ApiLosSyncRouteImport.update({
+  id: '/api/los-sync',
+  path: '/api/los-sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProfileSessionRoute = ApiProfileSessionRouteImport.update({
+  id: '/api/profile-session',
+  path: '/api/profile-session',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiReleaseInfoRoute = ApiReleaseInfoRouteImport.update({
   id: '/api/release-info',
   path: '/api/release-info',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSofiaProgressRoute = ApiSofiaProgressRouteImport.update({
+  id: '/api/sofia-progress',
+  path: '/api/sofia-progress',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExamsIndexRoute = ExamsIndexRouteImport.update({
@@ -73,6 +104,11 @@ const ExamsIndexRoute = ExamsIndexRouteImport.update({
 const ExamsExamIdRoute = ExamsExamIdRouteImport.update({
   id: '/exams/$examId',
   path: '/exams/$examId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LosLessonsLessonIdRoute = LosLessonsLessonIdRouteImport.update({
+  id: '/los-lessons/$lessonId',
+  path: '/los-lessons/$lessonId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlanIndexRoute = PlanIndexRouteImport.update({
@@ -227,10 +263,16 @@ const StudiesCourseCodeHistoryRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/english-master': typeof EnglishMasterRoute
+  '/los': typeof LosRoute
   '/today': typeof TodayRoute
   '/api/device-auth': typeof ApiDeviceAuthRoute
+  '/api/los-sync': typeof ApiLosSyncRoute
+  '/api/profile-session': typeof ApiProfileSessionRoute
   '/api/release-info': typeof ApiReleaseInfoRoute
+  '/api/sofia-progress': typeof ApiSofiaProgressRoute
   '/exams/$examId': typeof ExamsExamIdRoute
+  '/los-lessons/$lessonId': typeof LosLessonsLessonIdRoute
   '/progress/analysis': typeof ProgressAnalysisRoute
   '/progress/mastery': typeof ProgressMasteryRoute
   '/settings/app': typeof SettingsAppRoute
@@ -264,10 +306,16 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/english-master': typeof EnglishMasterRoute
+  '/los': typeof LosRoute
   '/today': typeof TodayRoute
   '/api/device-auth': typeof ApiDeviceAuthRoute
+  '/api/los-sync': typeof ApiLosSyncRoute
+  '/api/profile-session': typeof ApiProfileSessionRoute
   '/api/release-info': typeof ApiReleaseInfoRoute
+  '/api/sofia-progress': typeof ApiSofiaProgressRoute
   '/exams/$examId': typeof ExamsExamIdRoute
+  '/los-lessons/$lessonId': typeof LosLessonsLessonIdRoute
   '/progress/analysis': typeof ProgressAnalysisRoute
   '/progress/mastery': typeof ProgressMasteryRoute
   '/settings/app': typeof SettingsAppRoute
@@ -301,10 +349,16 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/english-master': typeof EnglishMasterRoute
+  '/los': typeof LosRoute
   '/today': typeof TodayRoute
   '/api/device-auth': typeof ApiDeviceAuthRoute
+  '/api/los-sync': typeof ApiLosSyncRoute
+  '/api/profile-session': typeof ApiProfileSessionRoute
   '/api/release-info': typeof ApiReleaseInfoRoute
+  '/api/sofia-progress': typeof ApiSofiaProgressRoute
   '/exams/$examId': typeof ExamsExamIdRoute
+  '/los-lessons/$lessonId': typeof LosLessonsLessonIdRoute
   '/progress/analysis': typeof ProgressAnalysisRoute
   '/progress/mastery': typeof ProgressMasteryRoute
   '/settings/app': typeof SettingsAppRoute
@@ -340,10 +394,16 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/english-master'
+    | '/los'
     | '/today'
     | '/api/device-auth'
+    | '/api/los-sync'
+    | '/api/profile-session'
     | '/api/release-info'
+    | '/api/sofia-progress'
     | '/exams/$examId'
+    | '/los-lessons/$lessonId'
     | '/progress/analysis'
     | '/progress/mastery'
     | '/settings/app'
@@ -377,10 +437,16 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/english-master'
+    | '/los'
     | '/today'
     | '/api/device-auth'
+    | '/api/los-sync'
+    | '/api/profile-session'
     | '/api/release-info'
+    | '/api/sofia-progress'
     | '/exams/$examId'
+    | '/los-lessons/$lessonId'
     | '/progress/analysis'
     | '/progress/mastery'
     | '/settings/app'
@@ -413,10 +479,16 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/english-master'
+    | '/los'
     | '/today'
     | '/api/device-auth'
+    | '/api/los-sync'
+    | '/api/profile-session'
     | '/api/release-info'
+    | '/api/sofia-progress'
     | '/exams/$examId'
+    | '/los-lessons/$lessonId'
     | '/progress/analysis'
     | '/progress/mastery'
     | '/settings/app'
@@ -451,10 +523,16 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  EnglishMasterRoute: typeof EnglishMasterRoute
+  LosRoute: typeof LosRoute
   TodayRoute: typeof TodayRoute
   ApiDeviceAuthRoute: typeof ApiDeviceAuthRoute
+  ApiLosSyncRoute: typeof ApiLosSyncRoute
+  ApiProfileSessionRoute: typeof ApiProfileSessionRoute
   ApiReleaseInfoRoute: typeof ApiReleaseInfoRoute
+  ApiSofiaProgressRoute: typeof ApiSofiaProgressRoute
   ExamsExamIdRoute: typeof ExamsExamIdRoute
+  LosLessonsLessonIdRoute: typeof LosLessonsLessonIdRoute
   ProgressAnalysisRoute: typeof ProgressAnalysisRoute
   ProgressMasteryRoute: typeof ProgressMasteryRoute
   SettingsAppRoute: typeof SettingsAppRoute
@@ -492,6 +570,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/english-master': {
+      id: '/english-master'
+      path: '/english-master'
+      fullPath: '/english-master'
+      preLoaderRoute: typeof EnglishMasterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/los': {
+      id: '/los'
+      path: '/los'
+      fullPath: '/los'
+      preLoaderRoute: typeof LosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/today': {
       id: '/today'
       path: '/today'
@@ -506,11 +598,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiDeviceAuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/los-sync': {
+      id: '/api/los-sync'
+      path: '/api/los-sync'
+      fullPath: '/api/los-sync'
+      preLoaderRoute: typeof ApiLosSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/profile-session': {
+      id: '/api/profile-session'
+      path: '/api/profile-session'
+      fullPath: '/api/profile-session'
+      preLoaderRoute: typeof ApiProfileSessionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/release-info': {
       id: '/api/release-info'
       path: '/api/release-info'
       fullPath: '/api/release-info'
       preLoaderRoute: typeof ApiReleaseInfoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/sofia-progress': {
+      id: '/api/sofia-progress'
+      path: '/api/sofia-progress'
+      fullPath: '/api/sofia-progress'
+      preLoaderRoute: typeof ApiSofiaProgressRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/exams/': {
@@ -525,6 +638,13 @@ declare module '@tanstack/react-router' {
       path: '/exams/$examId'
       fullPath: '/exams/$examId'
       preLoaderRoute: typeof ExamsExamIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/los-lessons/$lessonId': {
+      id: '/los-lessons/$lessonId'
+      path: '/los-lessons/$lessonId'
+      fullPath: '/los-lessons/$lessonId'
+      preLoaderRoute: typeof LosLessonsLessonIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/plan/': {
@@ -752,10 +872,16 @@ const StudiesCourseCodeRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  EnglishMasterRoute: EnglishMasterRoute,
+  LosRoute: LosRoute,
   TodayRoute: TodayRoute,
   ApiDeviceAuthRoute: ApiDeviceAuthRoute,
+  ApiLosSyncRoute: ApiLosSyncRoute,
+  ApiProfileSessionRoute: ApiProfileSessionRoute,
   ApiReleaseInfoRoute: ApiReleaseInfoRoute,
+  ApiSofiaProgressRoute: ApiSofiaProgressRoute,
   ExamsExamIdRoute: ExamsExamIdRoute,
+  LosLessonsLessonIdRoute: LosLessonsLessonIdRoute,
   ProgressAnalysisRoute: ProgressAnalysisRoute,
   ProgressMasteryRoute: ProgressMasteryRoute,
   SettingsAppRoute: SettingsAppRoute,
