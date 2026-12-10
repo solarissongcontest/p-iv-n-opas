@@ -27,6 +27,7 @@ export function teacherExternalStatus(
   draft: LosChapterDraft,
   allDrafts: Readonly<Record<string, LosChapterDraft>> = {},
 ): TeacherExternalStatus {
+  if(lesson.bookId!==1 && lesson.externalCheck)return {ready:false,lines:["Tämän kirjan arvioinnille ei ole vielä omaa tarkistuslogiikkaa."]};
   if (lesson.externalCheck === "review-ii") {
     const group = lesson.id as LosReviewIIGroupId;
     const items = losReviewIIQuestionsFor(group);

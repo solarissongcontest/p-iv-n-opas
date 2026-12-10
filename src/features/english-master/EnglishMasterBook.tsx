@@ -13,6 +13,7 @@ import {relatedEnglishLessonIds} from "./englishChapterLinks";
 import {EnglishGrammarSelfCheck} from "./EnglishGrammarSelfCheck";
 import {GRAMMAR_SELF_CHECKS} from "./englishGrammarSelfChecks.ts";
 import {collectEnglishTeacherBackup,prepareEnglishTeacherRestore} from "./englishTeacherBackup";
+import {ENGLISH_MAX_COMPRESSED_BYTES,englishBlobMatchesManifest,parseEnglishContentManifest,type EnglishContentManifest} from "./englishContentManifest";
 
 /**
  * English Master is a first-class book route, just like LOS!.
@@ -52,7 +53,7 @@ const BOOK_GROUPS = [
 const packageName = "ENGLISH_MASTER_OPINTOPAIVAKIRJA_CONTENT_PACK_0.8.json.gz";
 const databaseName = "studyos-english-master-content-v1";
 const packKey = "alpha-0.8";
-const maxCompressedBytes = 25 * 1024 * 1024;
+const maxCompressedBytes = ENGLISH_MAX_COMPRESSED_BYTES;
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -108,32 +109,18 @@ async function parsePack(blob: Blob): Promise<Pack> {
   if (Object.keys(pack.media).length !== 20) throw new Error("Kuunteluäänitteiden määrä ei täsmää.");
   return pack;
 }
-type BundledContentManifest = {
-  schema: "english-master-asset-manifest-v1";
-  version: "0.8";
-  size_bytes: number;
-  sha256: string;
-  parts: Array<{ file: string; size: number; sha: string }>;
-};
+async function fetchBundledManifest():Promise<EnglishContentManifest> {
+  const controller=new AbortController();
+  const timer=window.setTimeout(()=>controller.abort(),6000);
+  try{
+    const response=await fetch("/english-master/content.manifest.json",{cache:"no-store",signal:controller.signal});
+    if(!response.ok)throw new Error("Kirjan sisältöpaketin hakemistoa ei löytynyt palvelimelta.");
+    return parseEnglishContentManifest(await response.json());
+  }finally{window.clearTimeout(timer);}
+}
 
-/**
- * The complete Alpha 0.8 package is committed as immutable binary slices.
- * Fetching the bundle on first launch removes the manual installation step.
- * IndexedDB remains an offline cache, never the canonical content source.
- */
-async function fetchBundledPack(): Promise<Blob> {
-  const response = await fetch("/english-master/content.manifest.json", { cache: "no-store" });
-  if (!response.ok) throw new Error("Kirjan sisältöpaketin hakemistoa ei löytynyt palvelimelta.");
-  const manifest = (await response.json()) as BundledContentManifest;
-  if (
-    manifest.schema !== "english-master-asset-manifest-v1" ||
-    manifest.version !== "0.8" ||
-    manifest.size_bytes !== 4794010 ||
-    !/^[a-f0-9]{64}$/.test(manifest.sha256 ?? "") ||
-    !Array.isArray(manifest.parts) ||
-    manifest.parts.length !== 16
-  ) throw new Error("Palvelimen English Master -sisältöluettelo on virheellinen.");
-
+/** Compile offline; load only the active manifest, not an accumulating overlay. */
+async function fetchBundledPack(manifest:EnglishContentManifest):Promise<Blob> {
   // Fetch four at a time to keep memory and connection use reasonable on mobile.
   const chunks: Array<ArrayBuffer> = [];
   for (let i = 0; i < manifest.parts.length; i += 4) {
@@ -151,12 +138,7 @@ async function fetchBundledPack(): Promise<Blob> {
     chunks.push(...batch);
   }
   const blob = new Blob(chunks, { type: "application/gzip" });
-  if (blob.size !== manifest.size_bytes) throw new Error("English Masterin ladattu sisältöpaketti on puutteellinen.");
-  if (typeof crypto !== "undefined" && crypto.subtle) {
-    const hash = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
-    const actual = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
-    if (actual !== manifest.sha256) throw new Error("English Masterin sisältöpaketin tarkistussumma ei täsmää.");
-  }
+  if(!await englishBlobMatchesManifest(blob,manifest))throw new Error("English Masterin sisältöpaketin tarkistussumma ei täsmää.");
   return blob;
 }
 
@@ -210,6 +192,7 @@ export function EnglishMasterBook() {
   const [owner, setOwner] = useState<string | null | undefined>(undefined);
   const [pack, setPack] = useState<Pack | null>(null);
   const [loading, setLoading] = useState(true);
+  const [contentNotice,setContentNotice]=useState("");
   const [error, setError] = useState("");
   const [location, setLocation] = useState(getLocation);
   const [tocOpen, setTocOpen] = useState(false);
@@ -236,19 +219,26 @@ export function EnglishMasterBook() {
     let live = true;
     void (async () => {
       try {
-        let content: Pack | null = null;
         let stored: Blob | null = null;
-        try { stored = await storedBlob(); } catch { /* IndexedDB may be unavailable; online reading still works. */ }
-        if (stored) {
-          try { content = await parsePack(stored); }
-          catch { /* A corrupt old cache must not prevent downloading the bundled book. */ }
+        try { stored = await storedBlob(); } catch { /* IndexedDB is optional. */ }
+        let content:Pack;
+        let notice="";
+        try{
+          const manifest=await fetchBundledManifest();
+          const current=stored && await englishBlobMatchesManifest(stored,manifest) ? stored : null;
+          const bundle=current ?? await fetchBundledPack(manifest);
+          content=await parsePack(bundle);
+          if(manifest.version!=="0.8" && content.version!==manifest.version)
+            throw new Error("Sisältöpaketin versio ei täsmää hakemistoon.");
+          if(!current)await rememberBlob(bundle).catch(()=>undefined);
+        }catch(failure){
+          // An unavailable or corrupt new version must not erase the last
+          // usable offline package, including the original manual import.
+          if(!stored)throw failure;
+          content=await parsePack(stored);
+          notice="Käytössä viimeksi tallennettu sisältöversio ("+content.version+"). Uutta palvelinversiota ei voitu tarkistaa.";
         }
-        if (!content) {
-          const bundle = await fetchBundledPack();
-          content = await parsePack(bundle);
-          await rememberBlob(bundle).catch(() => undefined);
-        }
-        if (live) { setPack(content); setError(""); }
+        if(live){setPack(content);setError("");setContentNotice(notice);}
       } catch (e) {
         if (live) setError(e instanceof Error ? e.message : "Sisältöjen lataus epäonnistui.");
       } finally {
@@ -522,8 +512,9 @@ export function EnglishMasterBook() {
           </nav>}
           {pack && location.page==="lesson" && <LosReaderDisplayControls value={readingView} onChange={setReadingView}/>}
           <div className="los-book-paper">
-        {!pack ? <><ImportPanel onImported={value => { setPack(value); navigate("home"); }} />{error && <p className="em-error" role="alert">{error}</p>}</> :
-          location.page === "import" ? <ImportPanel onImported={value => { setPack(value); navigate("home"); }}/> :
+        {pack&&contentNotice&&<p role="status" className="em-note">{contentNotice}</p>}
+        {!pack ? <><ImportPanel onImported={value => { setPack(value); setContentNotice("Käytössä käsin tuotu sisältöversio ("+value.version+")."); navigate("home"); }} />{error && <p className="em-error" role="alert">{error}</p>}</> :
+          location.page === "import" ? <ImportPanel onImported={value => { setPack(value); setContentNotice("Käytössä käsin tuotu sisältöversio ("+value.version+")."); navigate("home"); }}/> :
           location.page === "home" ? <div className="em-home-los">
             {teacherReturnAction}
             <div className="los-front los-front-has-banner">

@@ -1,3 +1,4 @@
+import { isLosBookId, isStoredLosLessonId } from "./bookIdentity.ts";
 import type { LosChapterDraft } from "./studyState";
 import { validateLosLessonProgressMap } from "./lessonEngine.ts";
 import {validTeacherSessionMap,validTeacherSessionHistoryMap} from "./teacher/engine.ts";
@@ -19,7 +20,17 @@ const isStringRecord=(value:unknown):value is Record<string,string> =>
   Object.entries(value).length<=200 &&
   Object.entries(value).every(([key,entry])=>key.length<=100 && typeof entry==="string" && entry.length<=500);
 
-export function validateLosCloudDraft(raw:unknown):raw is LosChapterDraft {
+/** Scope modern session IDs to the destination book. Legacy runner evidence
+ * is LOS! 1 only. Exercise answers remain chapter-local within the draft key;
+ * content-specific ID membership is checked by the future content registry. */
+export function losDraftBelongsToBook(draft:LosChapterDraft,bookId:number):boolean {
+  if(!isLosBookId(bookId))return false;
+  if(bookId!==1 && Object.keys(draft.lessonProgress??{}).length>0)return false;
+  return [...Object.keys(draft.teacherSessions??{}),...Object.keys(draft.teacherSessionHistory??{})]
+    .every(id=>isStoredLosLessonId(id,bookId));
+}
+
+export function validateLosCloudDraft(raw:unknown,bookId?:number):raw is LosChapterDraft {
   if(raw===null || typeof raw!=="object" || Array.isArray(raw))return false;
   const d=raw as Partial<LosChapterDraft>;
   if(d.version!==1 || typeof d.note!=="string" || d.note.length>8000 ||
@@ -37,6 +48,7 @@ export function validateLosCloudDraft(raw:unknown):raw is LosChapterDraft {
     !d.practiceChecked.every(item=>typeof item==="string" && item.length<=100))return false;
   if(d.testSubmittedAt!==null && (typeof d.testSubmittedAt!=="string"||!isValidIso(d.testSubmittedAt)))return false;
   if(typeof d.updatedAt!=="string"||(d.updatedAt.length!==0&&!isValidIso(d.updatedAt)))return false;
+  if(bookId!==undefined&&!losDraftBelongsToBook(d as LosChapterDraft,bookId))return false;
   return new TextEncoder().encode(JSON.stringify(raw)).length<=LOS_SYNC_MAX_BYTES;
 }
 function isValidIso(value:string) {

@@ -6,6 +6,8 @@ import {
   validateLosMidtermBank,losExamScore,losExamReadyToSubmit,
 } from "../src/features/los/content/los1Exams.ts";
 import { validateLosCloudDraft,validLosChapter } from "../src/features/los/cloudContract.ts";
+import { parseLosBookBackup } from "../src/features/los/localBackups.ts";
+import { emptyLosDraft } from "../src/features/los/studyState.ts";
 
 
 const answers:Record<string,string>=Object.fromEntries(LOS1_MIDTERM_QUESTIONS.map(q=>[q.id,q.correctId]));
@@ -55,11 +57,15 @@ test("assessment data is compatible with existing draft and cloud validation",()
   assert.match(studySource,/applicationDraft:typeof input\.applicationDraft/);
 });
 test("JSON backup exports separate midterm slot while still importing existing ten-chapter backups",()=>{
-  const src=readFileSync("src/features/los/localBackups.ts","utf8");
-  assert.match(src,/return bookId===1\?\[\.\.\.chapters,"91","92","93"\]/);
-  assert.match(src,/entries\.length>chapterRange\(1\)\.length/);
-  assert.match(src,/chapterRange\(1\)\.includes\(id\)/);
-  assert.match(src,/losDraftKey\(bookId,chapter,ownerId\)/);
+  const chapters=Object.fromEntries(Array.from({length:10},(_,i)=>[
+    String(i+1).padStart(2,"0"),{...emptyLosDraft(),note:"Legacy chapter "+(i+1)}
+  ]));
+  const source={format:"los-book-backup-v1",bookId:1,exportedAt:"2026-11-12T09:00:00.000Z",chapters};
+  assert.deepEqual(parseLosBookBackup(JSON.stringify(source),1),source);
+  const assessment={...emptyLosDraft(),testAnswers:answers,testSubmittedAt:source.exportedAt};
+  const extended={...source,chapters:{...chapters,"91":assessment}};
+  assert.deepEqual(parseLosBookBackup(JSON.stringify(extended),1),extended);
+  assert.throws(()=>parseLosBookBackup(JSON.stringify({...source,chapters:{...chapters,"11":assessment}}),1));
   const ui=readFileSync("src/features/los/LosBackups.tsx","utf8");
   assert.match(ui,/createLosBookBackup/);
 });

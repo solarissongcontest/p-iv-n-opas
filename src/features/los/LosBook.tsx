@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { ArrowLeft, ArrowRight, BookOpen, ChevronLeft, ChevronRight, Headphones, List, Menu, Search, X } from "lucide-react";
 import { readCachedDeviceUser } from "@/lib/deviceSession";
 import { LOS_BOOKS, type LosBookDefinition, type LosChapter } from "./catalog";
+import { parseLosBookHash, type LosLocation } from "./bookIdentity";
 import {losExercisesFor} from "./exerciseBank";
 import {losReadingQuestions} from "./content/los1ReadingBank";
 import { getLosChapterSourceGate } from "./content/sourceRegistry";
@@ -41,7 +42,7 @@ import "./los-backups.css";
 import "./los-design-quality.css";
 
 type LosSection = LosDestination;
-type LosLocation = { book: number | null; chapter: string | null; section: LosSection };
+
 /** LOS! 1 includes a third support text (Text C) in every chapter. */
 const sections: { id: LosSection; label: string }[] = [
   { id:"chapter", label:"Aloita" },
@@ -62,14 +63,7 @@ const bookStyle = (book: LosBookDefinition): CSSProperties => ({
 } as CSSProperties);
 const strip = (text: string) => text.split(" – ");
 function readLocation(): LosLocation {
-  if (typeof window === "undefined") return { book: null, chapter: null, section: "overview" };
-  const parts = window.location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
-  const parsedBook = Number(parts[0]);
-  const book = Number.isInteger(parsedBook) && parsedBook >= 1 && parsedBook <= 8 ? parsedBook : null;
-  const chapter = book === 1 && /^\d{2}$/.test(parts[1] ?? "") ? (parts[1] ?? null) : null;
-  const token = parts[chapter ? 2 : 1];
-  const section = (["overview", "contents", "chapter", "text", "vocabulary", "grammar", "practice", "appendix", "dictionary", "path", "search", "midterm", "review", "review-ii", "cards", "progress", "final", "summary", "understand", "text-b", "text-c", "apply", "culture", "test"].includes(token ?? "") ? token : chapter ? "chapter" : "overview") as LosSection;
-  return { book, chapter, section };
+  return parseLosBookHash(typeof window === "undefined" ? "" : window.location.hash, LOS_BOOKS);
 }
 function linkTo(book?: number, chapter?: string, section: LosSection = "overview") {
   return !book ? "#/" : chapter ? `#/${book}/${chapter}/${section}` : `#/${book}/${section}`;
@@ -411,9 +405,10 @@ function Appendix({ book }: { book: LosBookDefinition }) {
         </li>)}</ul>
       </details>
     </div>}
+    <LosBackups key={book.id} bookId={book.id}/>
   </section>;
 }
-function LosBookWorkspace({ book, location, move, goLibrary, openBook }: { book: LosBookDefinition; location: LosLocation; move: (chapter: string | null, section: LosSection) => void; goLibrary: () => void; openBook: (id: number) => void }) {
+function LosBookWorkspace({ book, location, move, goLibrary, openBook }: { book: LosBookDefinition; location: LosLocation; move: (chapter: string | null, section: LosSection) => void; goLibrary: () => void; openBook: (id: number, chapter?: string, section?: LosSection) => void }) {
   const chapter = book.chapters.find(c => c.id === location.chapter) ?? null;
   const [tocOpen, setTocOpen] = useState(false);
   const [readingView,setReadingView] = useState(readLosReaderSettings);
@@ -598,6 +593,7 @@ function LosBookWorkspace({ book, location, move, goLibrary, openBook }: { book:
             section === "dictionary" ? <LosDictionary book={book} move={move} openBook={openBook} /> :
             section === "search" ? <LosIndexSearch book={book} move={move} /> :
             chapter ? (
+              book.id !== 1 ? <section className="los-inner-page"><p className="los-eyebrow">LOS! {book.id} · {book.code}</p><h1 lang="de">{chapter.title}</h1><p>Tämän kappaleen toimitettu oppimateriaali ei ole vielä käytettävissä.</p></section> :
               section === "text" ? <TextPage chapter={chapter} /> :
               section === "understand" ? <section className="los-revised-understanding-host">
                  <LosRevisedUnderstanding chapterId={chapter.id} navigate={section=>move(chapter.id,section)}/>
@@ -618,7 +614,7 @@ function LosBookWorkspace({ book, location, move, goLibrary, openBook }: { book:
               <ChapterOpening book={book} chapter={chapter} move={move} />
             ) : <Contents book={book} move={move} />}
         </div>
-        {chapter && <LosNotebook key={`notes-${chapter.id}`} chapter={chapter} />}
+        {chapter && book.id === 1 && <LosNotebook key={`notes-${chapter.id}`} chapter={chapter} />}
         {chapter && <div className="los-pagination">
           {previous ? <button onClick={() => openChapter(previous)}><ChevronLeft size={18} /><span>Edellinen kappale<small lang="de">{previous.title}</small></span></button> : <span />}
           {next ? <button onClick={() => openChapter(next)}><span>Seuraava kappale<small lang="de">{next.title}</small></span><ChevronRight size={18} /></button> : <button onClick={() => move(null, "appendix")}>Kirjan liitteet <ChevronRight size={18} /></button>}
@@ -653,7 +649,7 @@ export function LosBook() {
   if (!canOpen) return <AccessGate />;
   const book = LOS_BOOKS.find(b => b.id === location.book);
   return <div className="los-app">
-    {book ? <LosBookWorkspace book={book} location={location} move={(chapter, section) => move(book.id, chapter, section)} goLibrary={() => move(null)} openBook={id => move(id)} /> :
+    {book ? <LosBookWorkspace key={book.id} book={book} location={location} move={(chapter, section) => move(book.id, chapter, section)} goLibrary={() => move(null)} openBook={(id, chapter, section) => move(id, chapter ?? null, section)} /> :
       <><div className="los-series-top"><a href="/studies"><ArrowLeft size={17} /> Opintopäiväkirjaan</a><span>LOS! · Saksa B3</span></div><SeriesView openBook={id => move(id)} /></>}
   </div>;
 }
