@@ -56,6 +56,8 @@ jobs:
     env:
       E2E_BASE_URL: http://127.0.0.1:5173
       REQUIRE_GEMINI: "false"
+      SUPABASE_JWT_SECRET: "local-browser-qa-only-not-a-real-signing-key"
+      SOFIA_DEVICE_SETUP_CODE: "local-browser-qa-only-not-a-real-setup-code"
     steps:
       - name: Checkout candidate commit
         uses: actions/checkout@v4
