@@ -65,3 +65,11 @@ export function readDeviceSession(): { user: DeviceUser; accessToken: string; ex
 export function isTrustedArthurDevice() {
   return typeof localStorage !== "undefined" && localStorage.getItem(DEVICE_AUTH_KEY) === "Arthur";
 }
+
+export const PROFILE_HINT_KEY = "opk.verified-profile";
+export async function forgetProfileDevice() {
+  const response = await fetch("/api/profile-session", { method: "DELETE" });
+  if (!response.ok) throw new Error("Kirjautumista ei voitu päättää.");
+  localStorage.removeItem(PROFILE_HINT_KEY);
+  clearDeviceSession();
+}

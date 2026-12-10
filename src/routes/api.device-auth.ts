@@ -1,11 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
-import { randomUUID } from "node:crypto";
 import { resolveCanonicalArthurOwner } from "@/lib/canonicalOwner.server";
-import {
-  isUuid,
-  reconcileLegacyOwner,
-} from "@/lib/ownerSync.server";
+import { getProfile } from "@/lib/profileSession.server";
 
 function required(name: string) {
   const value = process.env[name];
@@ -26,9 +22,8 @@ export const Route = createFileRoute("/api/device-auth")({
 
           const body = (await request.json().catch(() => ({}))) as {
             username?: string;
-            legacy_owner_id?: string;
           };
-          if (body.username?.trim().toLowerCase() !== "arthur") {
+          if (body.username?.trim().toLowerCase() !== "arthur" || getProfile(request) !== "Arthur") {
             return Response.json({ error: "Käyttäjänimeä ei tunnistettu." }, { status: 401 });
           }
 
@@ -42,7 +37,7 @@ export const Route = createFileRoute("/api/device-auth")({
           // Resolve a stable canonical owner before the client is allowed to
           // initialize owner-scoped defaults. Newer provisional device rows must
           // not become canonical simply because they were written most recently.
-          let ownerId = await resolveCanonicalArthurOwner(admin, body.legacy_owner_id);
+          let ownerId = await resolveCanonicalArthurOwner(admin);
 
           if (!ownerId) {
             const { data: users, error: usersError } = await admin.auth.admin.listUsers({
@@ -52,19 +47,12 @@ export const Route = createFileRoute("/api/device-auth")({
             if (usersError) throw usersError;
             const arthur = users.users.find(
               (candidate) =>
-                candidate.user_metadata?.["display_name"] === "Arthur" ||
-                candidate.user_metadata?.["app"] === "opintopaivakirja" ||
                 candidate.email?.toLowerCase() === "arthur@opintopaivakirja.invalid",
             );
             ownerId = arthur?.id ?? null;
           }
 
-          ownerId ??= randomUUID();
-
-          const legacyOwnerId = isUuid(body.legacy_owner_id) ? body.legacy_owner_id : null;
-          if (legacyOwnerId && legacyOwnerId !== ownerId) {
-            await reconcileLegacyOwner(admin, legacyOwnerId, ownerId);
-          }
+          if (!ownerId) return Response.json({ error: "Arthur-profiilin omistajaa ei löytynyt. Ota yhteys ylläpitäjään." }, { status: 409 });
 
           const { signArthurDeviceToken } = await import("@/lib/deviceAuth.server");
           const signed = signArthurDeviceToken({ ownerId, supabaseUrl, jwtSecret });
@@ -73,7 +61,7 @@ export const Route = createFileRoute("/api/device-auth")({
             access_token: signed.token,
             user_id: ownerId,
             expires_at: signed.expiresAt,
-          });
+          }, { headers: { "Cache-Control": "no-store" } });
         } catch (error) {
           console.error("[Opintopäiväkirja] device auth failed", error);
           return Response.json(

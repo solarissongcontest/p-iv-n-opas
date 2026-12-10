@@ -95,7 +95,7 @@ import { addDays, dateWithWeekday, diffDays, fullDate, minutes, shortDate, start
 import { disableBackgroundPush, enableBackgroundPush, pushIsEnabledOnDevice, pushSupported, sendTestPush } from "@/lib/push";
 import { applyTheme, storedThemeIsDark } from "@/lib/theme";
 import { DEFAULT_STUDY_WEEKDAYS } from "@/lib/studyDefaults";
-import { clearDeviceSession, type DeviceUser } from "@/lib/deviceSession";
+import { forgetProfileDevice, type DeviceUser } from "@/lib/deviceSession";
 import { clearOfflineSnapshots } from "@/lib/offlineSnapshot";
 import {
   attemptOutcomeLabel,
@@ -304,7 +304,7 @@ export function SettingsView({user:_user,section="study",onSectionChange}:{user:
       <p className="text-sm text-muted-foreground">Tämä poistaa vain tämän selaimen paikallisen kirjautumisen. Kurssit, opiskeluhistoria ja muut palvelimelle synkronoidut tiedot säilyvät.</p>
       <div className="mt-5 flex justify-end gap-2">
         <button className={secondary} onClick={()=>setForgetDeviceOpen(false)}>Peruuta</button>
-        <button className={button} onClick={()=>void clearOfflineSnapshots().finally(()=>{clearDeviceSession();location.reload();})}>Unohda laite</button>
+        <button className={button} onClick={()=>void clearOfflineSnapshots().then(()=>forgetProfileDevice()).then(()=>location.reload()).catch(()=>toast.error("Laitetta ei voitu unohtaa. Tarkista verkkoyhteys."))}>Unohda laite</button>
       </div>
     </Dialog>}
   </SettingsLayout>;

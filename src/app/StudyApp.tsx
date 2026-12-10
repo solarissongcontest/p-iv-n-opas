@@ -97,7 +97,7 @@ export function StudyAppRoot({ initialPage, courseCode, courseTab, examId, progr
       // refuses expired tokens, so stale credentials are never sent upstream.
       if (cachedUser && active) setUser(cachedUser);
 
-      if (!cachedUser && !isTrustedArthurDevice()) {
+      if (!cachedUser && !isTrustedArthurDevice() && localStorage.getItem("opk.verified-profile") !== "Arthur") {
         if (active) setUser(null);
         return;
       }

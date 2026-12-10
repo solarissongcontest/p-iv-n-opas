@@ -139,6 +139,7 @@ jobs:
     timeout-minutes: 40
     env:
       E2E_BASE_URL: ${{ needs.wait-for-production.outputs.base_url }}
+      ARTHUR_DEVICE_SETUP_CODE: ${{ secrets.ARTHUR_DEVICE_SETUP_CODE }}
       REQUIRE_GEMINI: "false"
     steps:
       - name: Checkout certified commit

@@ -3,6 +3,7 @@ import {expectNoHorizontalOverflow} from "./helpers";
 
 /** Local-only authorized student fixture; this does not bypass real production auth. */
 async function authorize(page:import("@playwright/test").Page){
+  await page.route("**/api/profile-session", route => route.fulfill({status:200,json:{profile:"Arthur"}}));
   await page.addInitScript(()=>{
     if(!["localhost","127.0.0.1"].includes(location.hostname))return;
     localStorage.setItem("opk.device-authorized","Arthur");

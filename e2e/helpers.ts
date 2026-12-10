@@ -41,6 +41,20 @@ export async function enterApp(page: Page) {
     const username = page.getByLabel("Käyttäjänimi");
     await username.fill("Arthur");
     await page.getByRole("button", { name: "Jatka" }).click();
+    // Name-only login works on enrolled devices. A fresh Playwright context
+    // needs a test/admin enrollment code; never weaken production auth for CI.
+    const setup = page.getByLabel(/Laitteen käyttöönottoavain/);
+    const needsSetup = await Promise.any([
+      setup.waitFor({state:"visible",timeout:30000}).then(()=>true),
+      page.getByRole("button",{name:"Tänään",exact:true}).waitFor({state:"visible",timeout:30000}).then(()=>false),
+      page.getByRole("heading",{name:/Tervetuloa, Arthur/i}).waitFor({state:"visible",timeout:30000}).then(()=>false),
+    ]);
+    if(needsSetup){
+      const code=process.env.ARTHUR_DEVICE_SETUP_CODE;
+      if(!code)throw new Error("ARTHUR_DEVICE_SETUP_CODE is required for fresh authenticated E2E devices.");
+      await setup.fill(code);
+      await page.getByRole("button",{name:"Jatka"}).click();
+    }
 
     state = await Promise.any([
       page.getByRole("button", { name: "Tänään", exact: true })
