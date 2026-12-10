@@ -1,0 +1,39 @@
+import { test, expect } from "@playwright/test";
+import { expectNoHorizontalOverflow } from "./helpers";
+
+test("Sofia's separate learning space supports review, practice and persistent exam drafts", async ({ page }) => {
+  // Isolated fixture: no production student records are read or written.
+  let cloud = { attempts: [], drafts: [], reviewed: [] };
+  await page.route("**/api/profile-session", async (route) => {
+    await route.fulfill({ status: 200, json: { profile: "Sofia" } });
+  });
+  await page.route("**/api/sofia-progress", async (route) => {
+    if (route.request().method() === "POST") cloud = route.request().postDataJSON();
+    await route.fulfill({ status: 200, json: { state: cloud } });
+  });
+  const nav = () => page.getByRole("navigation", { name: /oppilasnavigaatio/i }).filter({ visible: true });
+  await page.goto("/today");
+  await expect(page.getByRole("heading", { name: "Hei, Sofia!" })).toBeVisible();
+  await expect(page.locator(".student-app")).toBeVisible();
+  await nav().getByRole("button", { name: "Kertaa", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Kertaa", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Merkitse kerratuksi" }).first().click();
+  await expect(page.getByRole("button", { name: "Kerrattu ✓" }).first()).toBeVisible();
+  await nav().getByRole("button", { name: "Harjoittele", exact: true }).click();
+  await page.getByRole("button", { name: "Aloita harjoittelu" }).click();
+  await page.getByLabel("Kirjoita oikea muoto").fill("tarkoituksella väärä vastaus");
+  await page.getByRole("button", { name: "Tarkista vastaus" }).click();
+  await expect(page.getByText("Harjoitellaan vielä.", { exact: true })).toBeVisible();
+  await nav().getByRole("button", { name: "Kokeet", exact: true }).click();
+  await page.getByRole("button", { name: "Aloita koe", exact: true }).click();
+  await page.locator("#e1-0").fill("koulukirja");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Hei, Sofia!" })).toBeVisible();
+  await nav().getByRole("button", { name: "Kokeet", exact: true }).click();
+  await page.getByRole("button", { name: "Jatka keskeneräistä koetta" }).click();
+  await expect(page.locator("#e1-0")).toHaveValue("koulukirja");
+  await page.goto("/los");
+  await expect(page.getByRole("heading", { name: "Hei, Sofia!" })).toBeVisible();
+  await expect(page.locator(".student-app")).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});

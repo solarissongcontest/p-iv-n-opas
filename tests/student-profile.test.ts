@@ -95,7 +95,7 @@ test("student storage is server-only and Arthur API gates on own profile", () =>
   assert.match(read("src/routes/api.device-auth.ts"), /getProfile\(request\) !== "Arthur"/);
   assert.match(read("src/routes/api.sofia-progress.ts"), /getProfile\(request\)\s*!==\s*"Sofia"/);
   assert.match(
-    read("supabase/migrations/20261210191557_student_profile_progress.sql"),
+    read("supabase/migrations/20261210193329_student_profile_progress.sql"),
     /revoke all .* public, anon, authenticated/,
   );
   assert.match(read("src/routes/__root.tsx"), /<ProfileGate><Outlet \/><\/ProfileGate>/);
