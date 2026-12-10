@@ -1,4 +1,5 @@
-import { correctAnswer, normalizeAnswer } from "./state.ts";
+import { correctAnswer, normalizeAnswer } from "./answer.ts";
+export { proofreadingModel as entireTextModel } from "./grading.ts";
 
 export type Explanation = { why: string; remember: string };
 const f = (why: string, remember: string): Explanation => ({ why, remember });
@@ -454,16 +455,6 @@ export function getExamFeedback(id: string): Explanation | undefined {
   const match = /^(e\d)-(\d+)$/.exec(id);
   return match ? groups[match[1]!]?.[Number(match[2])] : undefined;
 }
-
-export const entireTextModel = `Viime viikolla Emma matkusti perheensä kanssa Etelä-Suomeen. He olivat suunnitelleet matkaa koko ajan, vaikka olivat eri mieltä siitä, minne heidän kannattaisi mennä.
-
-”Oletko ottanut mukaasi englanninkielisen matkaoppaan?” kysyi isä.
-
-”En”, Emma vastasi, ”mutta minulla on suomenkielinen kirja.”
-
-”Se riittää.” Isä avasi auton oven.
-
-Matkalla Emma katseli tumman vihreitä metsiä ja luki Harry Potter -kirjaa.`;
 
 /** Only claim a specific error when the compared strings support the diagnosis. */
 export function diagnoseAnswer(value: string, alternatives: string[]): string | null {

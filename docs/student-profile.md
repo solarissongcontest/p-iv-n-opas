@@ -68,3 +68,23 @@ until the practice answer is checked or the exam is submitted.
 Editorial reference: Kielitoimiston ohjepankki, instructions on compound words,
 colour terms, adjective compounds, capitalization of celestial objects, and punctuation
 of quotations and speech reporting.
+
+## Automatic exam scoring (version 2)
+
+New exam attempts retain all 100 points and eight sections. Sections 5 and 7
+award independent points for the written correction and its structure or rule.
+Section 8 awards ten separate proofreading criteria, including independent
+capitalization and hyphen points for Etelä-Suomeen, and checks that unaffected
+text was preserved. The two permitted spellings of the green colour phrase
+remain valid. Word/punctuation diffs show omitted and changed fragments.
+Open meaning and reasoning points use explicit choices so that the grade does
+not depend on uncertain keyword-based interpretation of a pupil's writing.
+Previous exam drafts retain their original self-assessment format; new exams
+use the automatic version. Feedback retries do not modify an already submitted
+exam attempt; they are independent learning exercises.
+
+School-style practice marks: 4 = 0–24; the whole grades begin at 25, 40,
+55, 70, 85 and 95 points for grades 5–10. Passing bands are subdivided
+into plus, half and minus grades (for example 8+, 8,5, 9−), with the
+complete thresholds displayed in the exam. These are the project's practice
+scale, not an official national assessment scale.

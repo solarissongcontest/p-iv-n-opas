@@ -433,3 +433,111 @@
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
+
+.student-comparison,
+.student-retry,
+.student-criterion {
+  background: var(--student-panel);
+  color: var(--student-text);
+  border: 1px solid var(--student-border);
+  border-radius: 12px;
+  padding: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.student-compare-legend {
+  font-size: 0.85rem;
+}
+.student-compared-text {
+  line-height: 1.9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.student-comparison del {
+  color: #a12020;
+  background: #fee2e2;
+  text-decoration: line-through;
+  padding: 0 2px;
+}
+.student-comparison ins {
+  color: #14532d;
+  background: #dcfce7;
+  text-decoration: underline;
+  padding: 0 2px;
+}
+.student-criteria,
+.student-retry {
+  display: grid;
+  gap: 8px;
+}
+.student-criterion.criterion-pass {
+  border-left: 4px solid #27814b;
+}
+.student-criterion.criterion-miss {
+  border-left: 4px solid #b45309;
+}
+.student-criterion p {
+  margin: 5px 0;
+}
+.student-choice {
+  border: 1px solid var(--student-border);
+  border-radius: 12px;
+  padding: 12px;
+  margin: 8px 0;
+  min-width: 0;
+}
+.student-choice legend {
+  font-weight: 600;
+  padding: 0 5px;
+}
+.student-choice label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0;
+  font-weight: 400;
+}
+.student-choice input[type="radio"] {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+}
+.student-criteria .student-retry {
+  margin-top: 8px;
+}
+.student-retry input[type="text"] {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  border: 1px solid var(--student-border);
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--student-panel);
+  color: var(--student-text);
+}
+.student-grade-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.student-grade-summary > div {
+  display: grid;
+  gap: 4px;
+  background: var(--student-panel);
+  color: var(--student-text);
+  border: 1px solid var(--student-border);
+  border-radius: 12px;
+  padding: 12px;
+}
+.student-grade-summary strong {
+  font-size: 1.65rem;
+}
+
+.student-grade-bands {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px 12px;
+  margin-top: 12px;
+  font-size: 0.9rem;
+}

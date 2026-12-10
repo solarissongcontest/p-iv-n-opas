@@ -25,8 +25,10 @@ import {
 import {
   correctAnswer,
   examScore,
+  answeredItem,
   itemScore,
   practiceGrade,
+  gradeBands,
   recentByQuestion,
   recommend,
   type ExamDraft,
@@ -39,6 +41,7 @@ import {
   practiceFeedback,
   type Explanation,
 } from "./feedback";
+import { AutomaticExamFeedback, ChoiceInputs, TextComparison } from "./ExamFeedback";
 import "./student.css";
 
 type Page = "home" | "review" | "practice" | "exams" | "progress" | "mistakes";
@@ -154,6 +157,8 @@ export function SofiaPortal({
       id: crypto.randomUUID(),
       answers: {},
       marked: {},
+      gradingVersion: 2,
+      choices: {},
       submitted: false,
       at: Date.now(),
       section: 0,
@@ -237,10 +242,22 @@ export function SofiaPortal({
             >
               <strong>{feedback ? "Oikein!" : "Harjoitellaan vielä."}</strong>
               <p>Hyväksytty vastaus: {active.answers.join(" / ")}</p>
+              {!feedback && <TextComparison value={answer} models={active.answers} />}
               <FeedbackExplanation
                 detail={practiceFeedback[active.id]}
                 diagnosis={!feedback ? diagnoseAnswer(answer, active.answers) : null}
               />
+              {!feedback && (
+                <button
+                  className="student-secondary"
+                  onClick={() => {
+                    setAnswer("");
+                    setFeedback(null);
+                  }}
+                >
+                  Yritä uudelleen
+                </button>
+              )}
               <button className="student-primary" onClick={() => nextQuestion(mistakeOnly)}>
                 Seuraava tehtävä <ArrowRight size={18} />
               </button>
@@ -453,27 +470,50 @@ export function SofiaPortal({
               <h2>{exam.title}</h2>
               <p>
                 {draft.submitted
-                  ? "Koe palautettu. Tarkista avoimet vastaukset mallivastausten avulla."
-                  : Object.values(draft.answers).filter((a) => a.trim()).length +
+                  ? draft.gradingVersion === 2
+                    ? "Koe palautettu ja automaattisesti arvioitu. Tutustu virheisiin ja kokeile uudelleen."
+                    : "Koe palautettu. Tämä aiemman version koe sisältää itsearvioitavia vastauksia."
+                  : examItems.filter((item) => answeredItem(item, draft)).length +
                     "/" +
                     examItems.length +
                     " tehtäväkohtaa vastattu · Tallennetaan automaattisesti"}
               </p>
               {draft.submitted && (
                 <div className="student-feedback good">
-                  <strong>
-                    {examScore(draft)}/{examTotal} p.
-                  </strong>
+                  <div className="student-grade-summary">
+                    <div>
+                      <small>Pisteet</small>
+                      <strong>
+                        {examScore(draft)}/{examTotal}
+                      </strong>
+                    </div>
+                    <div>
+                      <small>Harjoituskokeen arvosana</small>
+                      <strong>{practiceGrade(examScore(draft))}</strong>
+                    </div>
+                  </div>
                   <p>
-                    {examItems.filter((i) => i.rubric && draft.marked[i.id] === undefined).length}{" "}
-                    avointa kohtaa vielä itsearvioitavaksi. Pistemäärä päivittyy arvioidessasi.
+                    {examScore(draft) >= 25 ? "Hyväksytty" : "Ei vielä läpi"} · Läpäisyraja 25/100
+                    pistettä.
                   </p>
-                  {examItems.every((i) => !i.rubric || draft.marked[i.id] !== undefined) && (
+                  {draft.gradingVersion !== 2 && (
                     <p>
-                      Harjoituskokeen suuntaa antava arvosana: {practiceGrade(examScore(draft))}{" "}
-                      (itsearviointi)
+                      Vanhan kokeen arvosana tarkentuu, kun itsearviointi on valmis.{" "}
+                      {examItems.filter((i) => i.rubric && draft.marked[i.id] === undefined).length}{" "}
+                      avointa kohtaa vielä arvioitavaksi.
                     </p>
                   )}
+                  <details>
+                    <summary>Arvosanarajat</summary>
+                    <div className="student-grade-bands">
+                      {gradeBands.map((band, i) => (
+                        <span key={band.grade}>
+                          <b>{band.grade}</b>: {band.min}–
+                          {(gradeBands[i + 1]?.min ?? examTotal + 1) - 1} p.
+                        </span>
+                      ))}
+                    </div>
+                  </details>
                 </div>
               )}
               <div className="student-exam-nav">
@@ -493,7 +533,13 @@ export function SofiaPortal({
                     <h2>
                       {section.title} ({section.items.reduce((sum, i) => sum + i.points, 0)} p.)
                     </h2>
-                    <p>{section.instruction}</p>
+                    <p>
+                      {draft.gradingVersion === 2 && draft.section === 5
+                        ? "Valitse kummankin ilmauksen oikea merkitys tai perusteltu kirjoitusasu."
+                        : draft.gradingVersion === 2 && draft.section === 6
+                          ? "Korjaa tai säilytä koko virke ja valitse oikea perustelu."
+                          : section.instruction}
+                    </p>
                     {section.items.map((item, i) => (
                       <div className="student-exam-item" key={item.id}>
                         <label htmlFor={item.id}>
@@ -502,24 +548,60 @@ export function SofiaPortal({
                           </b>{" "}
                           {item.prompt}
                         </label>
-                        <textarea
-                          id={item.id}
-                          rows={item.id === "e8-0" ? 12 : item.rubric ? 4 : 2}
-                          value={draft.answers[item.id] ?? ""}
-                          readOnly={draft.submitted}
-                          onChange={(e) =>
-                            changeDraft((d) => ({
-                              ...d,
-                              answers: { ...d.answers, [item.id]: e.target.value },
-                            }))
-                          }
-                        />
+                        {!(draft.gradingVersion === 2 && item.id.startsWith("e6-")) && (
+                          <textarea
+                            id={item.id}
+                            maxLength={12000}
+                            rows={item.id === "e8-0" ? 12 : item.rubric ? 4 : 2}
+                            value={draft.answers[item.id] ?? ""}
+                            readOnly={draft.submitted}
+                            onChange={(e) =>
+                              changeDraft((d) => ({
+                                ...d,
+                                answers: { ...d.answers, [item.id]: e.target.value },
+                              }))
+                            }
+                          />
+                        )}
+                        {draft.gradingVersion === 2 && (
+                          <ChoiceInputs
+                            item={item}
+                            selections={draft.choices?.[item.id] ?? []}
+                            disabled={draft.submitted}
+                            prefix="exam-"
+                            onChange={(selections) =>
+                              changeDraft((d) => ({
+                                ...d,
+                                choices: { ...d.choices, [item.id]: selections },
+                              }))
+                            }
+                          />
+                        )}
                         {draft.submitted && (
                           <div className="student-feedback">
                             <strong>
                               {itemScore(item, draft)}/{item.points} p.
                             </strong>
-                            {item.answers ? (
+                            {draft.gradingVersion === 2 ? (
+                              <>
+                                {item.answers && (
+                                  <p>Hyväksytty vastaus: {item.answers.join(" / ")}</p>
+                                )}
+                                <AutomaticExamFeedback
+                                  key={draft.id + item.id}
+                                  item={item}
+                                  value={draft.answers[item.id] ?? ""}
+                                  selections={draft.choices?.[item.id] ?? []}
+                                />
+                                <FeedbackExplanation detail={getExamFeedback(item.id)} />
+                                {item.id === "e8-0" && (
+                                  <div className="student-model-text">
+                                    <strong>Korjattu malliteksti</strong>
+                                    <p>{entireTextModel}</p>
+                                  </div>
+                                )}
+                              </>
+                            ) : item.answers ? (
                               <>
                                 <p>Hyväksytty vastaus: {item.answers.join(" / ")}</p>
                                 <FeedbackExplanation
@@ -639,12 +721,25 @@ export function SofiaPortal({
                 <h2>{exam.title}</h2>
                 <p>
                   100 pistettä · suositusaika 90 minuuttia · 8 tehtäväosiota. Mallivastaukset
-                  avautuvat palautuksen jälkeen.
+                  avautuvat palautuksen jälkeen. Arvosana 4–10, läpäisyraja 25 %.
                 </p>
                 {incomplete ? (
-                  <button className="student-primary" onClick={() => setExamId(incomplete.id)}>
-                    Jatka keskeneräistä koetta
-                  </button>
+                  <>
+                    <button className="student-primary" onClick={() => setExamId(incomplete.id)}>
+                      Jatka keskeneräistä koetta
+                    </button>
+                    {incomplete.gradingVersion !== 2 && (
+                      <>
+                        <p>
+                          Aiemman version luonnos säilyy. Voit myös aloittaa uuden, automaattisesti
+                          arvioitavan kokeen.
+                        </p>
+                        <button className="student-secondary" onClick={startExam}>
+                          Aloita uusi koe
+                        </button>
+                      </>
+                    )}
+                  </>
                 ) : (
                   <button className="student-primary" onClick={startExam}>
                     Aloita koe
@@ -660,8 +755,8 @@ export function SofiaPortal({
                       key={d.id}
                       onClick={() => setExamId(d.id)}
                     >
-                      {new Date(d.at).toLocaleDateString("fi-FI")} · {examScore(d)}/100 p.{" "}
-                      <ArrowRight size={18} />
+                      {new Date(d.at).toLocaleDateString("fi-FI")} · {examScore(d)}/100 p. ·
+                      arvosana {practiceGrade(examScore(d))} <ArrowRight size={18} />
                     </button>
                   ))
                 ) : (

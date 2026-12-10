@@ -27,6 +27,11 @@ const stateSchema = z.object({
     .array(
       z.object({
         id,
+        gradingVersion: z.literal(2).optional(),
+        choices: z
+          .record(z.array(z.number().int().min(-1).max(2)).max(2))
+          .refine(itemKeys)
+          .optional(),
         answers: z.record(answer).refine(itemKeys),
         marked: z.record(z.array(z.number().int().nonnegative().max(9)).max(10)).refine(itemKeys),
         submitted: z.boolean(),
